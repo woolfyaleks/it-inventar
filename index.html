@@ -148,7 +148,7 @@ summary{padding:14px 16px;cursor:pointer;font-weight:700}
 <section id="v-izvoz" hidden>
   <div class="card" id="ocCard">
     <h2>ownCloud-Synchronisation</h2>
-    <p class="hint" style="margin:0 0 10px">Die Daten werden automatisch in deinem ownCloud gespeichert: beim Öffnen geladen, nach jeder Änderung gespeichert. So sind iPad und Laptop immer auf demselben Stand, auch wenn der Browser-Verlauf gelöscht wird.</p>
+    <p class="hint" style="margin:0 0 10px">Die Daten werden automatisch in deinem ownCloud gespeichert: beim Öffnen geladen, nach jeder Änderung gespeichert. So sind iPad und Laptop immer auf demselben Stand, auch wenn der Browser-Verlauf gelöscht wird. Zusätzlich liegt im Ordner immer die aktuelle „IT-Inventar-Uebersicht.html“ zum Nachschauen ohne App (wird jedes Mal ersetzt).</p>
     <p id="ocState" class="warnp" style="margin:0 0 10px"></p>
     <div class="grid">
       <div class="f wide"><label for="oc-url">WebDAV-Adresse</label><input id="oc-url" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
@@ -919,9 +919,26 @@ async function ocPush(){if(!OC||conflictText)return;if(syncBusy){syncAgain=true;
     var body=payload(),p=await ocCall("PUT",ocFile(),{"Content-Type":"application/json"},body);
     if(p.status===404||p.status===409){await ocMkdirs();p=await ocCall("PUT",ocFile(),{"Content-Type":"application/json"},body)}
     if(authErr(p))throw {auth:true};if(!p.ok)throw {code:p.status};
-    SY.etag=(await ocEtag())||"";if(seq===my)SY.dirty=false;SY.last=Date.now();ocSaveMeta();syncBusy=false;setSync("ok");
+    SY.etag=(await ocEtag())||"";if(seq===my)SY.dirty=false;SY.last=Date.now();ocSaveMeta();await ocOverview();syncBusy=false;setSync("ok",syncMsg&&syncMsg.indexOf("Übersicht")>-1?syncMsg:"");syncMsg="";
     if(syncAgain||SY.dirty){syncAgain=false;ocPush()}}
   catch(e){syncBusy=false;ocErr(e)}}
+var OVN="IT-Inventar-Uebersicht.html";
+function overviewHtml(){var T=function(h,rows){return "<table><thead><tr>"+h.map(function(x){return "<th>"+esc(x)+"</th>"}).join("")+"</tr></thead><tbody>"+rows.map(function(r){return "<tr>"+r.map(function(c){return "<td>"+esc(c)+"</td>"}).join("")+"</tr>"}).join("")+"</tbody></table>"};
+  var devs=S.devices.slice().sort(function(a,b){return str(a.uredjaj||a.vrsta).localeCompare(str(b.uredjaj||b.vrsta))||str(a.id||a.sn).localeCompare(str(b.id||b.sn))});
+  var g=T(["Etikett","ID","S/N","Kategorie","Gerät","Bei","Seit","Standort","Hostname","IP","MAC","Eingang"],devs.map(function(d){return [d.etikett==="Ohne Etikett"?"ohne":d.etikett,d.id,d.sn,d.vrsta,d.uredjaj,d.preuzeo||"(Lager)",fmt(d.datum),d.lokacija,d.host,d.ip,d.mac,[fmt(d.prijem),d.dok?d.dokTip+" "+d.dok:""].filter(Boolean).join(" · ")]}));
+  var A=articles(),st=Object.keys(A).map(function(k){return A[k]}).filter(function(a){return a.matK}).sort(function(a,b){return str(a.name).localeCompare(str(b.name))});
+  var m=T(["Bezeichnung","Mat.Nr.","Kategorie","Auf Lager","Ausgegeben"],st.map(function(a){return [a.name,a.matnr,a.vrsta,a.qty,a.outQty]}));
+  var outs=[];Object.keys(S.mats).forEach(function(k){var x=S.mats[k];x.mov.forEach(function(mv){if(mv.t==="out")outs.push([fmt(mv.datum),mv.kol,x.naziv||x.matnr,mv.osoba,mv.lokacija,mv.sn])})});
+  var o=T(["Datum","Menge","Artikel","Übernommen von","Standort","Geräte-ID"],outs.reverse());
+  var hv=[];devs.forEach(function(d){(d.hist||[]).forEach(function(h){hv.push([d.id||d.sn,d.uredjaj||d.vrsta,h.osoba,h.lokacija,fmt(h.od),fmt(h["do"]),h.rn])})});
+  var h=T(["ID / S/N","Gerät","Person","Standort","Von","Bis","Rückgabe-Anmerkung"],hv);
+  return '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; script-src \'unsafe-inline\'"><title>IT-Inventar Übersicht</title>'
+   +'<style>body{font:15px/1.4 system-ui,sans-serif;margin:0;padding:16px;color:#12242b;background:#fff}h1{font-size:22px;margin:0}h2{font-size:17px;margin:24px 0 8px}#q{width:100%;max-width:520px;font-size:18px;padding:10px;border:2px solid #0b6b63;border-radius:8px;margin:12px 0}.w{overflow-x:auto}table{border-collapse:collapse;font-size:14px;min-width:100%}th,td{border:1px solid #cfdadd;padding:6px 8px;text-align:left;white-space:nowrap}th{background:#e2efee;position:sticky;top:0}tr.h{display:none}.s{color:#5a6e76}</style></head><body>'
+   +'<h1>IT-Inventar Übersicht</h1><p class="s">Stand: '+esc(stamp(S.chg))+' · '+S.devices.length+' Geräte · Nur zum Lesen, wird von der App bei jeder Änderung ersetzt.</p>'
+   +'<input id="q" placeholder="Suchen: ID, S/N, Name, IP, Hostname, Standort" autofocus>'
+   +'<h2>Geräte</h2><div class="w">'+g+'</div><h2>Gerät-Verlauf (frühere Benutzer)</h2><div class="w">'+h+'</div><h2>Stückware: Bestand</h2><div class="w">'+m+'</div><h2>Stückware: Ausgaben</h2><div class="w">'+o+'</div>'
+   +'<script>document.getElementById("q").addEventListener("input",function(){var q=this.value.toLowerCase().trim();document.querySelectorAll("tbody tr").forEach(function(r){r.className=q&&r.textContent.toLowerCase().indexOf(q)<0?"h":""})})<\/script></body></html>'}
+async function ocOverview(){try{var r=await ocCall("PUT",ocBase()+"/"+encodeURIComponent(OVN),{"Content-Type":"text/html; charset=utf-8"},overviewHtml());if(!r.ok)throw 0}catch(e){syncMsg="Daten gespeichert, aber die Übersicht konnte nicht aktualisiert werden."}}
 function showConflict(text,etag){var o=null;try{o=JSON.parse(text)}catch(e){}conflictText=text;setSync("conflict","Auf zwei Geräten wurde gleichzeitig geändert. Bitte entscheiden.");
   var b=$("syncBox");b.textContent="";b.hidden=false;
   b.appendChild(el("p",{cls:"warnp",text:"Konflikt: In ownCloud gibt es einen anderen Stand als auf diesem Gerät."}));
