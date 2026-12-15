@@ -1,0 +1,961 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>IT-Inventar</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://cloudius.meduniwien.ac.at; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>@font-face{font-family:"Atkinson Hyperlegible";font-weight:400;font-display:swap;src:url(fonts/atkinson-hyperlegible-latin-400-normal.woff2) format("woff2")}@font-face{font-family:"Atkinson Hyperlegible";font-weight:700;font-display:swap;src:url(fonts/atkinson-hyperlegible-latin-700-normal.woff2) format("woff2")}</style>
+<style>
+:root{--bg:#eef3f4;--card:#fff;--ink:#12242b;--mute:#5a6e76;--line:#cfdadd;--acc:#0b6b63;--acc-ink:#fff;--warn:#b45309;--ok:#157347;--bad:#b42318;--soft:#e2efee}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1a1e;--card:#18272d;--ink:#e7f0f2;--mute:#97aab1;--line:#2c4048;--acc:#3fb8ac;--acc-ink:#06201d;--warn:#f0a43c;--ok:#4cc98a;--bad:#ff8a7a;--soft:#1d3a3b}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1a1e;--card:#18272d;--ink:#e7f0f2;--mute:#97aab1;--line:#2c4048;--acc:#3fb8ac;--acc-ink:#06201d;--warn:#f0a43c;--ok:#4cc98a;--bad:#ff8a7a;--soft:#1d3a3b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;}
+[hidden]{display:none!important}
+img{max-width:100%}
+body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#syncChip{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:4px 12px;margin-top:6px;font-size:.9rem;border-radius:99px}
+#syncChip::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--mute)}
+#syncChip[data-s=ok]::before{background:var(--ok)}#syncChip[data-s=busy]::before{background:var(--acc)}#syncChip[data-s=offline]::before{background:var(--warn)}#syncChip[data-s=error]::before,#syncChip[data-s=conflict]::before{background:var(--bad)}
+#syncChip[data-s=error],#syncChip[data-s=conflict]{border-color:var(--bad);color:var(--bad);font-weight:700}
+main{max-width:900px;margin:0 auto;padding:14px 16px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:1.35rem;margin:0;flex:1}
+h2{font-size:1.15rem;margin:0 0 10px}
+h3{font-size:1.05rem;margin:20px 0 8px}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
+button.pri{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:700}
+button.tab[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.danger{color:var(--bad);border-color:var(--bad)}
+button.sm{min-height:36px;padding:5px 10px;font-size:.9rem}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+#scan{width:100%;font-size:1.45rem;padding:14px;border:2px solid var(--acc);border-radius:12px;background:var(--card);letter-spacing:.03em}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.top{margin:0 0 12px}
+.big{font-size:1.2rem}
+.hint{color:var(--mute);font-size:.92rem;margin:8px 0 0}
+.status{display:inline-block;padding:3px 10px;border-radius:99px;font-size:.9rem;font-weight:700;background:var(--soft)}
+.status.new{background:var(--warn);color:#fff}
+.status.found{background:var(--ok);color:#fff}
+.badge{display:inline-block;min-width:22px;padding:0 6px;border-radius:99px;background:var(--warn);color:#fff;font-size:.8rem;margin-left:4px;text-align:center}
+.banner{display:block;width:100%;text-align:left;background:var(--warn);color:#fff;border:0;margin-bottom:12px;font-weight:700}
+.warnp{color:var(--warn);font-weight:700;margin:4px 0 8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:620px){.grid{grid-template-columns:1fr}}
+label{display:block;font-size:.9rem;color:var(--mute);margin-bottom:4px}
+.f input,.f textarea,.f select{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.f.wide{grid-column:1/-1}
+.f textarea{min-height:60px;resize:vertical}
+.inline{display:flex;gap:8px}.inline input{flex:1;min-width:0}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.posrow{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;align-items:end;padding:12px 0;border-bottom:1px solid var(--line)}
+.posrow>*{min-width:0}.posrow>[data-s="2"]{grid-column:span 2}.posrow>[data-s="3"]{grid-column:span 3}.posrow>[data-s="4"]{grid-column:span 4}.posrow>[data-s="5"]{grid-column:span 5}.posrow>[data-s="6"]{grid-column:span 6}.posrow>[data-s="7"]{grid-column:span 7}.posrow>[data-s="12"]{grid-column:1/-1}
+.posrow>button{justify-self:end}
+.posrow .idf input{font-size:1.1rem;letter-spacing:.04em}
+@media (max-width:620px){.posrow>[data-s]{grid-column:span 12}.posrow>[data-m="6"]{grid-column:span 6}}
+.sig{display:block;width:100%;max-width:600px;aspect-ratio:3/1;background:#fff;border:2px dashed var(--line);border-radius:10px;touch-action:none}
+.sigimg{display:block;background:#fff;max-width:300px;width:100%;border:1px solid var(--line);border-radius:8px}
+.hrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
+.q{font-weight:700;min-width:44px}.q.in{color:var(--ok)}.q.out{color:var(--bad)}
+.ht{flex:1;min-width:160px}
+.link{display:block;width:100%;text-align:left;margin-top:6px}
+.search{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);margin-bottom:10px}
+select.flt{padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:.95rem}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{background:var(--soft)}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--soft)}
+td.low{color:var(--warn);font-weight:700}
+details.card{padding:0;margin-bottom:8px}
+summary{padding:14px 16px;cursor:pointer;font-weight:700}
+.pr{margin:0;padding:10px 16px;border-top:1px solid var(--line);cursor:pointer}
+.pr:hover{background:var(--soft)}
+.empty{padding:26px;text-align:center;color:var(--mute)}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:8px 16px;margin:4px 0 6px;align-items:start}
+.kv .k{color:var(--mute)}.kv .v{font-weight:700;overflow-wrap:anywhere}
+.chk{display:flex;gap:10px;align-items:center;margin:10px 0;color:var(--ink);font-size:.95rem}
+.chk input{width:22px;height:22px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chip{display:inline-flex;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:99px;background:var(--bg);font-size:.95rem}
+.chip .x{min-height:28px;padding:0 6px;margin-left:4px;border:0;background:transparent;color:var(--bad)}
+.unl input{width:100%;min-width:0;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.code{font:700 1.25rem/1.6 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;background:var(--soft);padding:12px;border-radius:10px;overflow-wrap:anywhere}
+.blk{font-family:ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.dlg{border:2px solid var(--warn)}
+.hist{margin:4px 0 0}
+.hist .hrow{align-items:flex-start}
+.hist .sigimg{max-width:180px}
+.opt{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.opt button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:5}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>IT-Inventar <span id="stand" class="hint" style="font-weight:400;font-size:.85rem;display:block;margin:2px 0 0"></span><button type="button" id="syncChip" data-s="off">ownCloud: nicht verbunden</button></h1>
+  <nav role="tablist">
+    <button class="tab" role="tab" data-t="trazi">Suchen</button>
+    <button class="tab" role="tab" data-t="prijem">Eingang</button>
+    <button class="tab" role="tab" data-t="stanje">Bestand<span id="lowBadge" class="badge" hidden></span></button>
+    <button class="tab" role="tab" data-t="uredjaji">Geräte (<span id="cnt">0</span>)</button>
+    <button class="tab" role="tab" data-t="izvoz">Export</button>
+  </nav>
+</header>
+<button id="low" class="banner" hidden></button>
+<div id="expRem" class="card dlg" hidden></div>
+<div id="syncBox" class="card dlg" hidden></div>
+
+<section id="v-trazi">
+  <div class="card">
+    <label for="scan">Suchen nach Geräte-ID, Seriennummer, Name oder Standort (auch Mat.Nr. oder Lieferschein)</label>
+    <input id="scan" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="ID, S/N, Name oder Standort">
+    <div class="row">
+      <button class="pri" id="go">Suchen</button>
+      <button id="pasteBtn">Einfügen und suchen</button>
+    </div>
+  </div>
+  <div id="det"></div>
+</section>
+
+<section id="v-prijem" hidden><div class="card" id="prijemCard"></div></section>
+
+<section id="v-stanje" hidden>
+  <input id="sSearch" class="search" placeholder="Suche nach Bezeichnung, Mat.Nr. oder Kategorie">
+  <p class="hint" style="margin:0 0 10px">Auf Lager = Stückware plus Geräte mit ID oder S/N, die noch niemandem ausgegeben sind. Antippen für Details und Warngrenze.</p>
+  <div id="sTable"></div>
+</section>
+
+<section id="v-uredjaji" hidden>
+  <div class="row" style="margin:0 0 10px">
+    <select id="mode" class="flt" aria-label="Ansicht"><option value="lista">Geräteliste</option><option value="osobe">Nach Person</option></select>
+    <select id="vf" class="flt" aria-label="Kategorie"></select>
+  </div>
+  <input id="uSearch" class="search" placeholder="Suche nach ID, Gerät, Person, Standort, Dokument">
+  <div id="uTable"></div>
+</section>
+
+<section id="v-izvoz" hidden>
+  <div class="card" id="ocCard">
+    <h2>ownCloud-Synchronisation</h2>
+    <p class="hint" style="margin:0 0 10px">Die Daten werden automatisch in deinem ownCloud gespeichert: beim Öffnen geladen, nach jeder Änderung gespeichert. So sind iPad und Laptop immer auf demselben Stand, auch wenn der Browser-Verlauf gelöscht wird.</p>
+    <p id="ocState" class="warnp" style="margin:0 0 10px"></p>
+    <div class="grid">
+      <div class="f wide"><label for="oc-url">WebDAV-Adresse</label><input id="oc-url" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <div class="f"><label for="oc-user">Benutzername</label><input id="oc-user" autocomplete="username" autocapitalize="off" spellcheck="false"></div>
+      <div class="f"><label for="oc-pass">App-Passwort</label><input id="oc-pass" type="password" autocomplete="current-password"></div>
+      <div class="f"><label for="oc-dir">Ordner in ownCloud</label><input id="oc-dir" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      <div class="f"><label for="oc-file">Dateiname</label><input id="oc-file" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    </div>
+    <div class="row"><button class="pri" id="ocConnect" type="button">Verbinden</button><button id="ocNow" type="button">Jetzt synchronisieren</button><button id="ocOut" type="button">Abmelden</button></div>
+    <details style="margin-top:10px"><summary class="hint">Einrichtung in ownCloud (einmalig)</summary>
+      <ol class="hint">
+        <li>In ownCloud oben rechts auf deinen Namen → Einstellungen → Sicherheit.</li>
+        <li>Bei „CORS“ diese Domain hinzufügen: <strong id="ocOrigin"></strong></li>
+        <li>Bei „App-Passwörter“ einen Namen eingeben (z. B. IT-Inventar) und „Neuen App-Passcode erstellen“. Benutzername und Passcode hier eintragen.</li>
+        <li>Das App-Passwort bleibt nur auf diesem Gerät gespeichert. Auf jedem Gerät einmal eintragen.</li>
+      </ol></details>
+  </div>
+  <div class="card">
+    <h2>Export</h2>
+    <p class="hint">Eine Excel-Datei mit vier Blättern: Geräte, Bestand, Bewegungen (Ein- und Ausgänge der Stückware) und Geräteverlauf (wer welches Gerät wann hatte). Unterschriften sind in Excel mit ja/nein markiert.</p>
+    <div class="row"><button class="pri" id="xlsx">Nach Excel exportieren (.xlsx)</button></div>
+  </div>
+  <div class="card">
+    <h2>Sicherung</h2>
+    <p class="hint">Die Sicherung enthält alle Daten, den Verlauf und die Unterschriften. Mindestens einmal pro Woche auf den Laptop übertragen. Wiederherstellen: „Sicherung wiederherstellen“ zweimal tippen und die .json-Datei wählen. Dabei werden alle aktuellen Daten ersetzt;</p>
+    <div class="row" id="bkRow"><button id="bk">Sicherung speichern (.json)</button><input id="rsFile" type="file" accept=".json,application/json,.csv,text/csv" hidden></div>
+    <p class="hint" id="usage"></p>
+    <p class="hint" id="lastExp"></p>
+    <div id="rsWarn" class="card dlg" hidden></div>
+  </div>
+  <div class="card" id="vaultCard" hidden><h2>BitLocker-Tresor (ältere Schlüssel)</h2><div id="vaultBox"></div></div>
+  <div class="card"><h2>Kategorien</h2><p class="hint">Eigene Kategorien hinzufügen oder entfernen. Eine neue Kategorie kann auch direkt im Feld „Kategorie“ eingetippt werden.</p><div class="inline unl"><input id="catNew" placeholder="Neue Kategorie" autocomplete="off"><button id="catAdd" type="button">Hinzufügen</button></div><div id="catList" class="chips"></div></div>
+</section>
+</main>
+<datalist id="vrste"></datalist><datalist id="osobe"></datalist>
+<div id="toast" role="status"></div>
+
+<script src="lib/xlsx.mini.min.js"></script>
+<script>
+(function(){
+var KEY="evidencija_opreme_v2",OLD="evidencija_opreme_v1";
+var VRSTE=["Computer","Laptop","Monitor","Interne Festplatte","Externe Festplatte","Kamera / Webcam","Kopfhörer","Tastatur / Maus","Telefon / Tablet","Drucker","Kabel / Adapter","USB-LAN-Adapter","USB-Hub","Dockingstation","Sonstiges"];
+var VMAP={"Računar":"Computer","Interni hard disk":"Interne Festplatte","Eksterni hard disk":"Externe Festplatte","Kamera / webcam":"Kamera / Webcam","Slušalice":"Kopfhörer","Tastatura / miš":"Tastatur / Maus","Telefon / tablet":"Telefon / Tablet","Štampač":"Drucker","Kabl / adapter":"Kabel / Adapter","Drugo":"Sonstiges"};
+function migrateV(){var ch=false;S.devices.forEach(function(d){if(VMAP[d.vrsta]){d.vrsta=VMAP[d.vrsta];ch=true}if(d.dokTip==="Drugo"){d.dokTip="Sonstiges";ch=true}});Object.keys(S.mats).forEach(function(k){var m=S.mats[k];if(VMAP[m.vrsta]){m.vrsta=VMAP[m.vrsta];ch=true}});if(ch)flush()}
+var S={v:2,devices:[],mats:{},cats:[],amin:{},vault:null,chg:0,exp:0,bkp:0};
+var $=function(i){return document.getElementById(i)};
+var n_uid=0;function uid(){return "f"+(++n_uid)}
+function str(x){return x==null?"":String(x)}
+function norm(s){return str(s).trim().toLowerCase()}
+function val(id){var e=$(id);return e?str(e.value).trim():""}
+function cmp(a,b){return a.localeCompare(b)}
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function fmt(s){return s&&/^\d{4}-\d\d-\d\d$/.test(s)?s.slice(8)+"."+s.slice(5,7)+"."+s.slice(0,4):str(s)}
+function parseDate(s){s=str(s).trim();var m=s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);return m?m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0"):s}
+function okSig(s){return typeof s==="string"&&/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(s)}
+function toast(m,ms){var t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(function(){t.classList.remove("on")},ms||2600)}
+
+function el(t,a,c){var e=document.createElement(t);if(a)Object.keys(a).forEach(function(k){var v=a[k];if(v==null||v===false)return;if(k==="text")e.textContent=v;else if(k==="cls")e.className=v;else if(k.indexOf("on")===0)e.addEventListener(k.slice(2),v);else e.setAttribute(k,v)});(c||[]).forEach(function(x){if(x==null||x===false)return;e.appendChild(typeof x==="string"?document.createTextNode(x):x)});return e}
+
+function fixDev(d){d=d||{};return{bitl:str(d.bitl).trim(),etikett:ETS.indexOf(d.etikett)>-1?d.etikett:"",id:str(d.id).trim(),sn:str(d.sn).trim(),vrsta:str(d.vrsta),uredjaj:str(d.uredjaj),matnr:str(d.matnr),dokTip:str(d.dokTip)||(d.ls?"Lieferschein":"Lieferschein"),dok:str(d.dok||d.ls),prijem:str(d.prijem),preuzeo:str(d.preuzeo),datum:str(d.datum),lokacija:str(d.lokacija),napomena:str(d.napomena),potpis:okSig(d.potpis)?d.potpis:"",host:str(d.host).trim(),ip:str(d.ip).trim(),mac:str(d.mac).trim(),netz:str(d.netz),bl:okBl(d.bl)?{iv:d.bl.iv,ct:d.bl.ct}:null,hist:Array.isArray(d.hist)?d.hist.filter(function(h){return h&&typeof h==="object"}).map(fixHist):[]}}
+function fixHist(h){return{osoba:str(h.osoba),lokacija:str(h.lokacija),od:str(h.od),do:str(h["do"]),potpis:okSig(h.potpis)?h.potpis:"",rn:str(h.rn)}}
+var DBN="it-inventar",DST="state",IDB=null,loadErr=false,saving=false,again=false,lastSize=0;
+function idbOpen(){return new Promise(function(res,rej){try{if(!window.indexedDB)return rej(new Error("no idb"));var r=indexedDB.open(DBN,1);
+  r.onupgradeneeded=function(){r.result.createObjectStore(DST)};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)};r.onblocked=function(){rej(new Error("blocked"))}}catch(e){rej(e)}})}
+function idbGet(){return new Promise(function(res,rej){var q=IDB.transaction(DST,"readonly").objectStore(DST).get(KEY);q.onsuccess=function(){res(q.result)};q.onerror=function(){rej(q.error)}})}
+function idbPut(v){return new Promise(function(res,rej){var tx=IDB.transaction(DST,"readwrite");tx.objectStore(DST).put(v,KEY);tx.oncomplete=function(){res()};tx.onerror=tx.onabort=function(){rej(tx.error||new Error("abort"))}})}
+function toState(o){if(!o||o.v!==2||!Array.isArray(o.devices))return null;
+  return{v:2,devices:o.devices.map(fixDev),mats:(o.mats&&typeof o.mats==="object")?o.mats:{},cats:Array.isArray(o.cats)?o.cats:[],amin:(o.amin&&typeof o.amin==="object")?o.amin:{},vault:okVault(o.vault)?o.vault:null,chg:Number(o.chg)||0,exp:Number(o.exp)||0,bkp:Number(o.bkp)||0}}
+function tmo(pr,ms){return Promise.race([pr,new Promise(function(_,rej){setTimeout(function(){rej(new Error("timeout"))},ms)})])}
+function lsGet(){try{return{cur:localStorage.getItem(KEY),old:localStorage.getItem(OLD)}}catch(e){return{}}}
+function parseSt(raw){if(!raw)return null;try{return toState(JSON.parse(raw))}catch(e){return undefined}}
+async function load(){
+  try{IDB=await tmo(idbOpen(),4000)}catch(e){IDB=null}
+  var raw=null;
+  if(IDB){try{raw=await tmo(idbGet(),5000)}catch(e){loadErr=true;return}}
+  var ls=lsGet(),a=parseSt(raw),b=parseSt(ls.cur);
+  if(a===undefined){loadErr=true;return}
+  if(a&&(!b||(a.chg||0)>=(b.chg||0))){S=a;if(b&&IDB){try{localStorage.removeItem(KEY)}catch(e){}}return}
+  if(b){S=b;if(IDB){try{await tmo(idbPut(JSON.stringify(S)),5000);localStorage.removeItem(KEY)}catch(e){}}return}
+  if(ls.old){try{JSON.parse(ls.old).forEach(function(d){S.devices.push(fixDev(d))});flush()}catch(e){}}
+}
+function lsWrite(data){try{localStorage.setItem(KEY,data);return true}catch(e){return false}}
+function flush(){
+  if(loadErr){toast("Gespeicherte Daten konnten nicht gelesen werden. Es wird nichts überschrieben. Bitte Seite neu laden.",8000);return}
+  if(saving){again=true;return}saving=true;var data=JSON.stringify(S);lastSize=data.length;
+  var w=IDB?tmo(idbPut(data),8000):new Promise(function(res,rej){lsWrite(data)?res():rej(new Error("ls"))});
+  w.then(function(){saving=false;if(again){again=false;flush()}}).catch(function(){saving=false;again=false;
+    var em=IDB&&lsWrite(data);
+    toast(em?"Speichern war langsam, Daten wurden ersatzweise gesichert. Bitte bald eine Sicherung erstellen.":"Speichern fehlgeschlagen! Bitte sofort eine Sicherung erstellen.",8000)})}
+function persist(){S.chg=Date.now();flush();refresh();ocChanged();return true}
+function persistMeta(){flush();refresh()}
+function stock(m){return m.mov.reduce(function(s,x){return s+(x.t==="in"?x.kol:-x.kol)},0)}
+function minOf(m){var n=Number(m.min);return (m.min==null||m.min===""||isNaN(n))?5:n}
+function artKeyDev(d){return d.matnr?"M:"+norm(d.matnr):"N:"+norm(d.uredjaj||d.vrsta||"ohne Bezeichnung")}
+function artKeyMat(m,k){return m.matnr?"M:"+norm(m.matnr):"N:"+norm(m.naziv||k)}
+function onLager(d){return !(d.preuzeo||d.datum)}
+function artMin(a){var v=a.matK?S.mats[a.matK].min:(S.amin||{})[a.key];var n=Number(v);return (v==null||v===""||isNaN(n))?5:n}
+function setArtMin(a,n){if(a.matK)S.mats[a.matK].min=n;else{S.amin=S.amin||{};S.amin[a.key]=n}}
+function articles(){var A={};
+  function get(key){return A[key]||(A[key]={key:key,name:"",matnr:"",vrsta:"",qty:0,outQty:0,matK:null,devIn:[],devOut:[]})}
+  Object.keys(S.mats).forEach(function(k){var m=S.mats[k],a=get(artKeyMat(m,k));a.matK=k;a.qty+=stock(m);m.mov.forEach(function(x){if(x.t==="out")a.outQty+=x.kol});a.name=a.name||m.naziv;a.matnr=a.matnr||m.matnr;a.vrsta=a.vrsta||m.vrsta});
+  S.devices.forEach(function(d){var a=get(artKeyDev(d));(onLager(d)?a.devIn:a.devOut).push(d);if(!a.name)a.name=d.uredjaj||d.vrsta;if(!a.matnr)a.matnr=d.matnr;if(!a.vrsta)a.vrsta=d.vrsta});
+  Object.keys(A).forEach(function(k){var a=A[k];a.total=a.qty+a.devIn.length;a.min=artMin(a);a.low=a.min>0&&a.total<a.min});
+  return A}
+function lowList(){var A=articles();return Object.keys(A).map(function(k){return A[k]}).filter(function(a){return a.low})}
+
+var VK=null,VRAW=null,VT=null;
+function cryptoOk(){return !!(window.crypto&&crypto.subtle&&crypto.getRandomValues)}
+function b64(buf){var s="",b=new Uint8Array(buf);for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s)}
+function ub64(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+function okBl(x){return !!(x&&typeof x==="object"&&/^[A-Za-z0-9+\/=]{8,}$/.test(str(x.iv))&&/^[A-Za-z0-9+\/=]{8,}$/.test(str(x.ct)))}
+function okVault(v){return !!(v&&typeof v==="object"&&typeof v.sp==="string"&&typeof v.sr==="string"&&okBl(v.wp)&&okBl(v.wr))}
+async function kdf(secret,salt){var base=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:salt,iterations:310000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+async function enc(key,bytes){var iv=crypto.getRandomValues(new Uint8Array(12));var ct=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},key,bytes);return{iv:b64(iv),ct:b64(ct)}}
+async function dec(key,o){return new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:ub64(o.iv)},key,ub64(o.ct)))}
+async function decText(o){if(!VK)throw new Error("locked");return new TextDecoder().decode(await dec(VK,o))}
+async function setVK(raw){VRAW=raw;VK=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM"},false,["encrypt","decrypt"]);clearTimeout(VT);VT=setTimeout(lockVault,15*60*1000)}
+function lockVault(){VK=null;VRAW=null;clearTimeout(VT);renderVault()}
+function normCode(c){return str(c).toUpperCase().replace(/[^A-Z0-9]/g,"")}
+function genCode(){var A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",r=crypto.getRandomValues(new Uint8Array(24)),s="";for(var i=0;i<24;i++){s+=A[r[i]%32];if(i%4===3&&i<23)s+="-"}return s}
+async function makeVault(pw){var raw=crypto.getRandomValues(new Uint8Array(32)),code=genCode(),sp=crypto.getRandomValues(new Uint8Array(16)),sr=crypto.getRandomValues(new Uint8Array(16));
+  return{v:{sp:b64(sp),sr:b64(sr),wp:await enc(await kdf(pw,sp),raw),wr:await enc(await kdf(normCode(code),sr),raw)},raw:raw,code:code}}
+async function unlockPw(pw){var raw=await dec(await kdf(pw,ub64(S.vault.sp)),S.vault.wp);await setVK(raw);renderVault()}
+async function unlockCode(code,newPw){var raw=await dec(await kdf(normCode(code),ub64(S.vault.sr)),S.vault.wr);var sp=crypto.getRandomValues(new Uint8Array(16));var wp=await enc(await kdf(newPw,sp),raw);S.vault.sp=b64(sp);S.vault.wp=wp;persist();await setVK(raw);renderVault()}
+async function changePw(pw){var sp=crypto.getRandomValues(new Uint8Array(16));var wp=await enc(await kdf(pw,sp),VRAW);S.vault.sp=b64(sp);S.vault.wp=wp;persist()}
+function copyText(t){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){toast("Kopiert.")}).catch(function(){toast("Kopieren nicht möglich.")});else toast("Kopieren nicht möglich.")}
+function pwIn(ph,ac){return el("input",{type:"password",autocomplete:ac||"new-password",placeholder:ph})}
+function pwCheck(a,b){if(a.value.length<8){toast("Passwort mindestens 8 Zeichen.");return false}if(a.value!==b.value){toast("Passwörter stimmen nicht überein.");return false}return true}
+function unlockUI(onDone,onCancel){var w=el("div",{cls:"unl"});
+  function mode1(){w.textContent="";var p=pwIn("Tresor-Passwort","current-password");
+    async function go(){try{await unlockPw(p.value);onDone()}catch(e){toast("Falsches Passwort.")}}
+    p.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();go()}});
+    w.appendChild(el("div",{cls:"inline"},[p,el("button",{type:"button",cls:"pri",text:"Entsperren",onclick:go})]));
+    w.appendChild(el("div",{cls:"row"},[el("button",{type:"button",cls:"sm",text:"Passwort vergessen?",onclick:mode2}),onCancel?el("button",{type:"button",cls:"sm",text:"Abbrechen",onclick:onCancel}):null]))}
+  function mode2(){w.textContent="";var cd=el("input",{placeholder:"Wiederherstellungscode",autocomplete:"off",autocapitalize:"characters",spellcheck:"false",cls:"blk"}),p1=pwIn("Neues Passwort (mind. 8 Zeichen)"),p2=pwIn("Neues Passwort wiederholen");
+    async function go(){if(!pwCheck(p1,p2))return;try{await unlockCode(cd.value,p1.value);toast("Neues Passwort gespeichert.");onDone()}catch(e){toast("Code ist falsch.")}}
+    w.appendChild(el("p",{cls:"hint",text:"Wiederherstellungscode eingeben und ein neues Passwort festlegen."}));
+    [cd,p1,p2].forEach(function(x){w.appendChild(el("div",{style:"margin-top:8px"},[x]))});
+    w.appendChild(el("div",{cls:"row"},[el("button",{type:"button",cls:"pri",text:"Mit Code entsperren",onclick:go}),el("button",{type:"button",cls:"sm",text:"Zurück",onclick:mode1})]))}
+  mode1();return w}
+function renderVault(){var b=$("vaultBox");if(!b)return;b.textContent="";
+  if(!cryptoOk()){b.appendChild(el("p",{cls:"hint",text:"Verschlüsselung ist in diesem Browser nicht verfügbar."}));return}
+  if(!S.vault){var p1=pwIn("Passwort (mind. 8 Zeichen)"),p2=pwIn("Passwort wiederholen");
+    b.appendChild(el("p",{cls:"hint",text:"BitLocker-Schlüssel werden mit diesem Passwort verschlüsselt gespeichert. Zusätzlich bekommst du einen Wiederherstellungscode, falls du das Passwort vergisst. Ohne Passwort und Code kann niemand die Schlüssel öffnen."}));
+    b.appendChild(el("div",{cls:"unl"},[el("div",{},[p1]),el("div",{style:"margin-top:8px"},[p2])]));
+    b.appendChild(el("div",{cls:"row"},[el("button",{cls:"pri",type:"button",text:"Tresor einrichten",onclick:async function(){if(!pwCheck(p1,p2))return;try{showCode(b,await makeVault(p1.value))}catch(e){toast("Einrichten fehlgeschlagen.")}}})]));return}
+  if(!VK){b.appendChild(el("p",{cls:"hint",text:"Tresor ist gesperrt."}));b.appendChild(unlockUI(function(){}));return}
+  var n1=pwIn("Neues Passwort"),n2=pwIn("Neues Passwort wiederholen");
+  b.appendChild(el("p",{text:"Tresor ist entsperrt. Er sperrt sich nach 15 Minuten oder beim Neuladen der Seite automatisch."}));
+  b.appendChild(el("div",{cls:"row"},[el("button",{type:"button",text:"Jetzt sperren",onclick:lockVault})]));
+  b.appendChild(el("details",{},[el("summary",{cls:"hint",text:"Passwort ändern"}),el("div",{cls:"unl"},[el("div",{style:"margin-top:8px"},[n1]),el("div",{style:"margin-top:8px"},[n2])]),
+    el("div",{cls:"row"},[el("button",{type:"button",text:"Passwort ändern",onclick:async function(){if(!pwCheck(n1,n2))return;try{await changePw(n1.value);toast("Passwort geändert.");renderVault()}catch(e){toast("Ändern fehlgeschlagen.")}}})])]))}
+function showCode(b,r){b.textContent="";var ck=el("input",{type:"checkbox"}),done=el("button",{type:"button",cls:"pri",text:"Tresor speichern",disabled:"disabled"});
+  ck.addEventListener("change",function(){done.disabled=!ck.checked});
+  done.addEventListener("click",async function(){S.vault=r.v;if(persist()){await setVK(r.raw);toast("Tresor eingerichtet.");renderVault()}});
+  b.appendChild(el("p",{cls:"warnp",text:"Wiederherstellungscode: jetzt ausdrucken oder sicher notieren. Er wird nur dieses eine Mal angezeigt."}));
+  b.appendChild(el("div",{cls:"code",text:r.code}));
+  b.appendChild(el("div",{cls:"row"},[el("button",{type:"button",text:"Code kopieren",onclick:function(){copyText(r.code)}})]));
+  b.appendChild(el("label",{cls:"chk"},[ck,"Ich habe den Code ausgedruckt oder sicher notiert."]));
+  b.appendChild(el("div",{cls:"row"},[done]))}
+function isPC(v){return /computer|laptop|notebook|\bpc\b|desktop|workstation|thin ?client/i.test(str(v))}
+function renderBlEdit(box,c,vrsta,force){var want=!!(isPC(vrsta)||c.bitl||c.bl);if(!force&&box._shown===want&&box.firstChild)return;
+  var keep=box.querySelector("#d-bl")?box.querySelector("#d-bl").value:c.bitl;box._shown=want;box.textContent="";if(!want)return;
+  var inp=el("input",{id:"d-bl",autocomplete:"off",autocapitalize:"characters",spellcheck:"false",cls:"blk",maxlength:"120",placeholder:"z. B. 7E146DD5-8EE8-463A-A24C-08E25BCB1C2A(113118)"});inp.value=keep||"";
+  box.appendChild(el("div",{cls:"f",style:"margin-top:12px"},[el("label",{"for":"d-bl",text:"BitLocker-Code"}),el("div",{cls:"inline"},[inp,el("button",{type:"button",text:"Einfügen",onclick:function(){pasteTo(inp)}})]),
+    c.bl?el("p",{cls:"hint",text:"Zusätzlich ist ein älterer, verschlüsselter Schlüssel gespeichert (Anzeige auf der Gerätekarte)."}):null]))}
+function blView(d){var box=el("span",{cls:"v"});
+  function draw(){box.textContent="";box.appendChild(el("span",{text:"•••••• (verschlüsselt) "}));box.appendChild(el("button",{type:"button",cls:"sm",text:"Anzeigen",onclick:function(){if(VK)show();else{box.textContent="";box.appendChild(unlockUI(show,draw))}}}))}
+  function show(){decText(d.bl).then(function(t){box.textContent="";box.appendChild(el("div",{cls:"blk",text:t}));box.appendChild(el("div",{cls:"row"},[el("button",{type:"button",cls:"sm",text:"Kopieren",onclick:function(){copyText(t)}}),el("button",{type:"button",cls:"sm",text:"Verbergen",onclick:draw})]))}).catch(function(){toast("Entschlüsseln fehlgeschlagen.")})}
+  draw();return box}
+function renderCats(){var b=$("catList");if(!b)return;b.textContent="";allVrste().forEach(function(v){var custom=(S.cats||[]).indexOf(v)>-1;
+  b.appendChild(el("span",{cls:"chip"},[v,custom?el("button",{type:"button",cls:"x","aria-label":v+" entfernen",text:"✕",onclick:function(){S.cats=S.cats.filter(function(x){return x!==v});persist()}}):null]))})}
+function renderArt(key){var a=articles()[key];if(!a){closeDet();return}
+  var inList=el("div"),outList=el("div");
+  a.devIn.forEach(function(d){inList.appendChild(el("button",{cls:"link",text:dname(d)+(d.uredjaj?" · "+d.uredjaj:"")+(d.prijem?" · Eingang "+fmt(d.prijem):""),onclick:function(){renderInfo(d)}}))});
+  a.devOut.forEach(function(d){outList.appendChild(el("button",{cls:"link",text:dname(d)+" · bei "+(d.preuzeo||"?")+(d.lokacija?" · "+d.lokacija:"")+(d.datum?" · "+fmt(d.datum):""),onclick:function(){renderInfo(d)}}))});
+  if(a.matK)S.mats[a.matK].mov.forEach(function(mv){if(mv.t==="out")outList.appendChild(el("button",{cls:"link",text:mv.kol+"× · bei "+mv.osoba+(mv.lokacija?" · "+mv.lokacija:"")+" · "+fmt(mv.datum),onclick:function(){renderMat(a.matK)}}))});
+  function setMin(n){setArtMin(a,n);if(persist()){toast(n>0?"Warnung unter "+n+" Stk.":"Warnung ausgeschaltet.");renderArt(key)}}
+  showDet(el("div",{cls:"card"},[
+    el("div",{cls:"row top"},[el("strong",{cls:"big",text:a.name||a.matnr||"Artikel"}),el("span",{cls:"status "+(a.low?"new":"found"),text:"Auf Lager: "+a.total+" Stk."})]),
+    a.low?el("p",{cls:"warnp",text:"Unter Mindestbestand ("+a.min+" Stk.). Zeit für eine Nachbestellung."}):null,
+    kv([["Mat.Nr.",a.matnr],["Kategorie",a.vrsta],["Stückware",a.matK?a.qty+" Stk.":""],["Geräte auf Lager",a.devIn.length?a.devIn.length+" Stk.":""]]),
+    el("div",{cls:"grid",style:"margin-top:8px"},[field("Warnen, wenn unter (Stk.)","a-min",String(a.min),{num:true})]),
+    el("div",{cls:"row"},[el("button",{type:"button",text:"Warngrenze speichern",onclick:function(){var n=parseInt(val("a-min"),10);setMin(isNaN(n)?5:Math.max(0,n))}}),a.min>0?el("button",{type:"button",text:"Keine Warnung",onclick:function(){setMin(0)}}):null]),
+    a.matK?el("div",{cls:"row"},[el("button",{cls:"pri",type:"button",text:"Stückware ausgeben / Verlauf",onclick:function(){renderMat(a.matK)}})]):null,
+    el("h3",{text:"Geräte auf Lager"}),a.devIn.length?inList:el("p",{cls:"hint",text:"Keine Geräte mit ID oder S/N auf Lager."}),
+    el("h3",{text:"Ausgegeben"}),outList.firstChild?outList:el("p",{cls:"hint",text:"Noch nichts ausgegeben."}),
+    el("div",{cls:"row"},[el("button",{type:"button",text:"Schließen",onclick:closeDet})])
+  ]))}
+function dname(d){return d.id||(d.sn?"S/N "+d.sn:"")}
+function dkey(d){return d.id||d.sn}
+function clash(v,self){return S.devices.find(function(x){return x!==self&&((v.id&&norm(x.id)===norm(v.id))||(v.sn&&norm(x.sn)===norm(v.sn)))})}
+function findDevice(q){q=norm(q);if(!q)return null;var s=S.devices.find(function(x){return x.sn&&(norm(x.sn)===q||"s/n "+norm(x.sn)===q)});
+  var d=S.devices.find(function(x){return x.id&&norm(x.id)===q});if(d)return d;if(s)return s;
+  var qd=q.replace(/^[a-z]+/,"");if(!qd)return null;
+  var m=S.devices.filter(function(x){var n=norm(x.id).replace(/^[a-z]+/,"");return n&&n===qd});return m.length===1?m[0]:null}
+function findMatKey(q){q=norm(q);if(!q)return null;var ks=Object.keys(S.mats);
+  for(var i=0;i<ks.length;i++){if(norm(ks[i])===q||norm(S.mats[ks[i]].matnr)===q)return ks[i]}return null}
+function docHas(q){q=norm(q);if(!q)return false;
+  if(S.devices.some(function(d){return norm(d.dok)===q}))return true;
+  return Object.keys(S.mats).some(function(k){return S.mats[k].mov.some(function(mv){return norm(mv.dok)===q})})}
+function histWords(d){var w=[];(d.hist||[]).forEach(function(h){w.push(h.osoba,h.lokacija)});return w}
+function people(){var seen={},out=[];
+  function add(n){n=str(n).trim();if(n&&!seen[n.toLowerCase()]){seen[n.toLowerCase()]=1;out.push(n)}}
+  S.devices.forEach(function(d){add(d.preuzeo);(d.hist||[]).forEach(function(h){add(h.osoba)})});
+  Object.keys(S.mats).forEach(function(k){S.mats[k].mov.forEach(function(mv){if(mv.t==="out")add(mv.osoba)})});
+  return out.sort(cmp)}
+function allVrste(){var vs={};VRSTE.concat(S.cats||[]).forEach(function(v){vs[v]=1});S.devices.forEach(function(d){if(d.vrsta)vs[d.vrsta]=1});Object.keys(S.mats).forEach(function(k){if(S.mats[k].vrsta)vs[S.mats[k].vrsta]=1});return Object.keys(vs).sort(cmp)}
+function fillList(id,arr){var dl=$(id);dl.textContent="";arr.forEach(function(v){dl.appendChild(el("option",{value:v}))})}
+
+function refresh(){
+  $("cnt").textContent=S.devices.length;
+  var vs=allVrste();fillList("vrste",vs);fillList("osobe",people());
+  var vf=$("vf"),old=vf.value;vf.textContent="";vf.appendChild(el("option",{value:"",text:"Alle Kategorien"}));
+  vs.forEach(function(v){vf.appendChild(el("option",{value:v,text:v}))});vf.value=vs.indexOf(old)>-1?old:"";
+  var low=lowList(),b=$("low");
+  if(low.length){b.hidden=false;b.textContent="Niedriger Bestand: "+low.slice(0,3).map(function(a){return (a.name||a.matnr)+" ("+a.total+" Stk.)"}).join(", ")+(low.length>3?" und "+(low.length-3)+" weitere":"")}else b.hidden=true;
+  var lb=$("lowBadge");lb.hidden=!low.length;lb.textContent=low.length;
+  renderCats();var kb=Math.max(1,Math.round(lastSize/1024));
+  $("usage").textContent="Daten: ca. "+(kb>=1024?(kb/1024).toFixed(1)+" MB":kb+" KB")+(IDB?" (Speicher nur auf diesem Gerät, ohne feste Grenze)":" von ca. 5 MB (einfacher Speicher)")+". Geräte: "+S.devices.length+", Lagerartikel: "+Object.keys(S.mats).length+".";
+  $("stand").textContent="Stand: "+(S.chg?stamp(S.chg):"noch keine Daten");drawSync();
+  $("lastExp").textContent="Letzter Excel-Export: "+stamp(S.exp)+". Letzte Sicherung: "+stamp(S.bkp)+".";
+  checkRem();
+}
+
+function field(label,id,v,o){o=o||{};var inp;
+  if(o.area)inp=el("textarea",{id:id});
+  else if(o.options){inp=el("select",{id:id});o.options.forEach(function(x){var v=Array.isArray(x)?x[0]:x;inp.appendChild(el("option",{value:v,text:Array.isArray(x)?x[1]:x}))})}
+  else inp=el("input",{id:id,type:o.type||"text",list:o.list,placeholder:o.ph,inputmode:o.num?"numeric":null,autocomplete:"off",autocapitalize:o.paste?"off":null});
+  inp.value=v==null?"":v;if(o.ro)inp.readOnly=true;
+  var box=el("div",{cls:"f"+(o.wide?" wide":"")},[el("label",{"for":id,text:label})]);
+  var extra=[];
+  if(o.paste)extra.push(el("button",{type:"button",text:"Einfügen",onclick:function(){pasteTo(inp)}}));
+  if(o.today)extra.push(el("button",{type:"button",text:"Heute",onclick:function(){inp.value=today()}}));
+  box.appendChild(extra.length?el("div",{cls:"inline"},[inp].concat(extra)):inp);
+  return box}
+function pasteTo(inp,cb){
+  if(!navigator.clipboard||!navigator.clipboard.readText){inp.focus();toast("Feld lange drücken und „Einfügen“ wählen.");return}
+  navigator.clipboard.readText().then(function(t){t=str(t).trim();if(!t){toast("Zwischenablage ist leer. Zuerst die Nummer in der Scanner-App kopieren.");return}
+    inp.value=t;inp.dispatchEvent(new Event("change"));if(cb)cb(t)}).catch(function(){inp.focus();toast("Feld lange drücken und „Einfügen“ wählen.")})}
+function arm(label,fn,cls){var b=el("button",{type:"button",cls:cls==null?"danger":cls,text:label}),armed=false,h;
+  b.addEventListener("click",function(){if(!armed){armed=true;b.textContent="Sicher? Nochmal tippen";h=setTimeout(function(){armed=false;b.textContent=label},4000);return}clearTimeout(h);armed=false;b.textContent=label;fn()});return b}
+
+function pad(label){
+  var cv=el("canvas",{cls:"sig",width:"600",height:"200","aria-label":"Unterschriftsfeld"}),ctx=cv.getContext("2d");
+  ctx.lineWidth=2.8;ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#111";ctx.fillStyle="#111";
+  var drawing=false,empty=true,last=null,pen=false;
+  function pt(e){var r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}}
+  cv.addEventListener("pointerdown",function(e){if(e.pointerType==="pen")pen=true;if(pen&&e.pointerType==="touch")return;e.preventDefault();drawing=true;empty=false;last=pt(e);try{cv.setPointerCapture(e.pointerId)}catch(x){}ctx.beginPath();ctx.arc(last.x,last.y,1.3,0,7);ctx.fill()});
+  cv.addEventListener("pointermove",function(e){if(!drawing)return;if(pen&&e.pointerType==="touch")return;
+    var evs=e.getCoalescedEvents?e.getCoalescedEvents():[];if(!evs.length)evs=[e];
+    evs.forEach(function(ev){var p=pt(ev);ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();last=p})});
+  ["pointerup","pointercancel"].forEach(function(n){cv.addEventListener(n,function(){drawing=false})});
+  var node=el("div",{cls:"f"},[el("label",{text:label}),cv,el("div",{cls:"row"},[el("button",{type:"button",cls:"sm",text:"Unterschrift löschen",onclick:function(){ctx.clearRect(0,0,cv.width,cv.height);empty=true}})])]);
+  return{node:node,get:function(){if(empty)return"";var o=document.createElement("canvas");o.width=360;o.height=120;o.getContext("2d").drawImage(cv,0,0,360,120);return o.toDataURL("image/png")}}
+}
+function sigImg(src){return okSig(src)?el("img",{cls:"sigimg",alt:"Unterschrift",src:src}):null}
+
+var curTab="trazi";
+function showTab(t){curTab=t;
+  ["trazi","prijem","stanje","uredjaji","izvoz"].forEach(function(n){$("v-"+n).hidden=n!==t});
+  document.querySelectorAll(".tab").forEach(function(b){b.setAttribute("aria-selected",String(b.dataset.t===t))});
+  if(t==="prijem"&&!$("prijemCard").firstChild)renderPrijem({});
+  if(t==="stanje")renderStanje();
+  if(t==="uredjaji")renderUredjaji();
+  if(t==="izvoz"){$("vaultCard").hidden=true}
+  if(t==="trazi"&&!$("det").firstChild)setTimeout(function(){$("scan").focus()},50);
+}
+function closeDet(){$("det").textContent="";$("scan").value="";$("scan").focus()}
+function showDet(card){var d=$("det");d.textContent="";d.appendChild(card);d.scrollIntoView({behavior:"smooth",block:"start"})}
+
+function openCode(q){q=str(q).trim();if(!q)return;showTab("trazi");$("scan").value=q;
+  var d=findDevice(q);if(d){renderInfo(d);return}
+  var k=findMatKey(q);if(k){renderMatInfo(k);return}
+  if(docHas(q)){renderDoc(q);return}
+  var hits=searchAll(q);
+  if(hits.length===1&&hits[0].dev){renderInfo(hits[0].dev);return}
+  if(hits.length){renderHits(q,hits);return}
+  renderNotFound(q)}
+
+function searchAll(q){var n=norm(q),out=[];
+  S.devices.forEach(function(d){if([d.id,d.sn,d.preuzeo,d.lokacija,d.uredjaj,d.host,d.ip,d.mac,d.bitl].concat(histWords(d)).some(function(x){return norm(x).indexOf(n)>-1}))out.push({dev:d})});
+  Object.keys(S.mats).forEach(function(k){var m=S.mats[k];m.mov.forEach(function(mv){if(mv.t==="out"&&[mv.osoba,mv.lokacija,mv.sn].some(function(x){return norm(x).indexOf(n)>-1}))out.push({k:k,m:m,mv:mv})})});
+  return out}
+function kv(rows){var g=el("div",{cls:"kv"});rows.forEach(function(r){if(r[1]==null||r[1]==="")return;g.appendChild(el("span",{cls:"k",text:r[0]}));g.appendChild(typeof r[1]==="object"?r[1]:el("span",{cls:"v",text:r[1]}))});return g}
+function renderInfo(d){
+  var out=!!(d.preuzeo||d.datum),retBox=retPanel(d);
+  showDet(el("div",{cls:"card"},[
+    el("div",{cls:"row top"},[el("strong",{cls:"big",text:dname(d)}),el("span",{cls:"status "+(out?"found":"new"),text:out?"Ausgegeben":"Auf Lager"})]),
+    kv([["Etikett",d.etikett],["Gerät",[d.vrsta,d.uredjaj].filter(Boolean).join(" – ")],["Seriennummer",d.id?d.sn:""],["Bei",d.preuzeo||(out?"":"niemandem")],["Standort",d.lokacija],["Übernommen am",fmt(d.datum)],["Eingang",[fmt(d.prijem),d.dok?(d.dokTip+" "+d.dok):(d.dokTip==="Ohne Dokument"?"ohne Dokument":"")].filter(Boolean).join(" · ")],["Hostname",d.host],["IP-Adresse",d.ip],["MAC-Adresse",d.mac],["Im Netz seit",fmt(d.netz)],["Anmerkung",d.napomena],["Unterschrift",sigImg(d.potpis)]]),
+    el("div",{cls:"row"},[
+      el("button",{cls:"pri",text:out?"Bearbeiten / Weitergeben":"Ausgeben",onclick:function(){renderDevice(d,false)}}),
+      out?el("button",{text:"Rückgabe",onclick:function(){retBox.hidden=!retBox.hidden}}):null,
+      out?el("button",{text:"Übernahmebestätigung",onclick:function(){receiptDev(d)}}):null,
+      el("button",{text:"Schließen",onclick:closeDet})]),
+    retBox,
+    el("h3",{text:"Verlauf"}),histList(d)
+  ]))}
+function retPanel(d){
+  var box=el("div",{cls:"card dlg",hidden:"hidden",style:"margin-top:12px"});
+  box.appendChild(el("h2",{text:"Rückgabe ins Lager"}));
+  box.appendChild(el("p",{cls:"hint",text:"Das Gerät kommt zurück ins Lager. "+(d.preuzeo||"Die bisherige Person")+" wird mit Zeitraum und Unterschrift im Verlauf gespeichert."}));
+  box.appendChild(el("div",{cls:"grid"},[field("Rückgabedatum","r-dat",today(),{type:"date",today:true}),field("Anmerkung zur Rückgabe","r-nap","",{ph:"z. B. Zustand, Zubehör fehlt"})]));
+  box.appendChild(el("div",{cls:"row"},[el("button",{cls:"pri",type:"button",text:"Rückgabe speichern",onclick:function(){
+    var i=S.devices.indexOf(d);if(i<0)return;endUse(d,val("r-dat")||today(),val("r-nap"));
+    if(persist()){toast("Zurück im Lager: "+dname(d));renderInfo(d)}}}),
+    el("button",{type:"button",text:"Abbrechen",onclick:function(){box.hidden=true}})]));
+  return box}
+function endUse(d,bis,rn){if(!(d.preuzeo||d.datum))return;d.hist=d.hist||[];
+  d.hist.push({osoba:d.preuzeo,lokacija:d.lokacija,od:d.datum,do:bis||today(),potpis:okSig(d.potpis)?d.potpis:"",rn:rn||""});
+  d.preuzeo="";d.datum="";d.potpis="";d.lokacija=""}
+function histList(d){var box=el("div",{cls:"hist"}),n=0;
+  if(d.preuzeo||d.datum){n++;box.appendChild(el("div",{cls:"hrow"},[el("span",{cls:"q out",text:"jetzt"}),el("span",{cls:"ht",text:[d.preuzeo||"?",d.lokacija,"seit "+(fmt(d.datum)||"?")].filter(Boolean).join(" · ")})]))}
+  (d.hist||[]).slice().reverse().forEach(function(h){n++;
+    box.appendChild(el("div",{cls:"hrow"},[el("span",{cls:"q in",text:"früher"}),
+      el("div",{cls:"ht"},[el("div",{text:[h.osoba||"?",h.lokacija,(fmt(h.od)||"?")+" – "+(fmt(h["do"])||"?")].filter(Boolean).join(" · ")}),
+        h.rn?el("div",{cls:"hint",style:"margin:2px 0 0",text:"Rückgabe: "+h.rn}):null,sigImg(h.potpis)]),
+      el("button",{cls:"sm",type:"button",text:"Bestätigung",onclick:function(){receipt({datum:h.od,osoba:h.osoba,lokacija:h.lokacija,naziv:[d.vrsta,d.uredjaj].filter(Boolean).join(" – "),id:d.id,sn:d.sn,matnr:d.matnr,dok:d.dok?(d.dokTip+" "+d.dok):"",napomena:h["do"]?"Zurückgegeben am "+fmt(h["do"])+(h.rn?" ("+h.rn+")":""):"",potpis:h.potpis})}})]))});
+  if(!n)box.appendChild(el("p",{cls:"hint",text:"Noch nie ausgegeben."}));
+  return box}
+function renderMatInfo(k){var m=S.mats[k];if(!m)return;var st=stock(m),A0=articles()[artKeyMat(m,k)],low=A0?A0.low:st<minOf(m);
+  var outs=m.mov.filter(function(x){return x.t==="out"}).slice().reverse();
+  var list=el("div");outs.forEach(function(mv){list.appendChild(el("div",{cls:"hrow"},[el("span",{cls:"q out",text:mv.kol+"×"}),el("span",{cls:"ht",text:[mv.osoba,mv.lokacija,fmt(mv.datum),mv.sn].filter(Boolean).join(" · ")+(okSig(mv.potpis)?" ✍":"")})]))});
+  showDet(el("div",{cls:"card"},[
+    el("div",{cls:"row top"},[el("strong",{cls:"big",text:m.naziv||m.matnr}),el("span",{cls:"status "+(low?"new":"found"),text:"Bestand: "+st+" Stk."})]),
+    kv([["Mat.Nr.",m.matnr],["Kategorie",m.vrsta]]),
+    el("h3",{text:"Ausgegeben an"}),outs.length?list:el("p",{cls:"hint",text:"Noch nichts ausgegeben."}),
+    el("div",{cls:"row"},[el("button",{cls:"pri",text:"Ausgeben / Bearbeiten",onclick:function(){renderMat(k)}}),el("button",{text:"Schließen",onclick:closeDet})])
+  ]))}
+function renderHits(q,hits){var card=el("div",{cls:"card"},[el("div",{cls:"row top"},[el("strong",{cls:"big",text:"„"+q+"“"}),el("span",{cls:"status found",text:hits.length+(hits.length===1?" Treffer":" Treffer")})])]);
+  hits.forEach(function(h){if(h.dev){var d=h.dev;card.appendChild(el("button",{cls:"link",text:dname(d)+" · "+[d.vrsta,d.uredjaj].filter(Boolean).join(" ")+" · "+(d.preuzeo?("bei "+d.preuzeo):"auf Lager")+(d.lokacija?" · "+d.lokacija:""),onclick:function(){renderInfo(d)}}))}
+    else card.appendChild(el("button",{cls:"link",text:h.mv.kol+"× "+(h.m.naziv||h.m.matnr)+" · bei "+h.mv.osoba+(h.mv.lokacija?" · "+h.mv.lokacija:"")+" · "+fmt(h.mv.datum),onclick:function(){renderMatInfo(h.k)}}))});
+  card.appendChild(el("div",{cls:"row"},[el("button",{text:"Schließen",onclick:closeDet})]));showDet(card)}
+
+function mergeInto(ex,v){["vrsta","uredjaj","matnr","host","ip","mac","netz"].forEach(function(f){if(v[f])ex[f]=v[f]});
+  if(v.dok){ex.dokTip=v.dokTip;ex.dok=v.dok;if(v.prijem)ex.prijem=v.prijem}else if(!ex.prijem&&v.prijem)ex.prijem=v.prijem;
+  if(!ex.id&&v.id&&!clash({id:v.id},ex))ex.id=v.id;if(!ex.sn&&v.sn&&!clash({sn:v.sn},ex))ex.sn=v.sn;
+  if(v.napomena&&ex.napomena.indexOf(v.napomena)<0)ex.napomena=ex.napomena?ex.napomena+"\n"+v.napomena:v.napomena;
+  if(v.lokacija&&onLager(ex))ex.lokacija=v.lokacija;
+  if(v.bl&&!ex.bl)ex.bl=v.bl;if(v.bitl)ex.bitl=v.bitl;
+  return !!v.preuzeo}
+function renderDevice(d,isNew){
+  var c=isNew?fixDev(d):Object.assign({},d);
+  var blBox=el("div");
+  var sig=pad(okSig(c.potpis)?"Neue Unterschrift (ersetzt die gespeicherte)":"Unterschrift bei Übernahme (Apple Pencil oder Finger)");
+  async function save(){
+    var bl=c.bl,bi=blBox.querySelector("#d-bl"),bitl=bi?str(bi.value).trim():c.bitl;
+    var v=fixDev({bitl:bitl,etikett:val("d-et"),bl:bl,host:val("d-host"),ip:val("d-ip"),mac:val("d-mac"),netz:val("d-netz"),id:val("d-id"),sn:val("d-sn"),vrsta:val("d-vrsta"),uredjaj:val("d-uredjaj"),dokTip:val("d-doktip"),dok:val("d-dok"),matnr:val("d-matnr"),prijem:val("d-prijem"),preuzeo:val("d-preuzeo"),datum:val("d-datum"),lokacija:val("d-lokacija"),napomena:val("d-napomena"),potpis:sig.get()||c.potpis});
+    v.hist=(c.hist||[]).map(fixHist);
+    if(!isNew&&(d.preuzeo||d.datum)&&norm(d.preuzeo)!==norm(v.preuzeo)){
+      v.hist.push({osoba:d.preuzeo,lokacija:d.lokacija,od:d.datum,do:today(),potpis:okSig(d.potpis)?d.potpis:"",rn:""});
+      v.potpis=sig.get()||"";
+      if(!v.preuzeo)v.datum="";else if(v.datum===d.datum)v.datum=today();
+    }
+    if(v.preuzeo&&!v.datum)v.datum=today();
+    if(!v.id&&!v.sn){toast("Geräte-ID oder Seriennummer eingeben.");return}
+    var cl=clash(v,isNew?null:d);if(cl){dupDialog(cl,v,isNew);return}
+    if(isNew)S.devices.push(v)
+    else{var i=S.devices.indexOf(d);if(i<0)S.devices.push(v);else S.devices[i]=v}
+    if(persist()){var A2=articles()[artKeyDev(v)];if(!onLager(v)&&A2&&A2.low)toast("Gespeichert. Achtung: "+(A2.name||"Artikel")+" nur noch "+A2.total+" Stk. auf Lager!",6000);else toast("Gespeichert: "+dname(v));renderInfo(v)}
+  }
+  var dupBox=el("div");
+  function dupDialog(ex,v,isNew){dupBox.textContent="";
+    var b=el("div",{cls:"card dlg"},[el("p",{cls:"warnp",text:"Achtung: "+dname(ex)+" existiert bereits. Es wird kein zweites Gerät angelegt."}),
+      kv([["Gerät",[ex.vrsta,ex.uredjaj].filter(Boolean).join(" – ")],["Seriennummer",ex.sn],["Bei",ex.preuzeo||"niemandem (auf Lager)"],["Standort",ex.lokacija],["Eingang",[fmt(ex.prijem),ex.dok?(ex.dokTip+" "+ex.dok):""].filter(Boolean).join(" · ")]]),
+      el("p",{cls:"hint",text:"Was möchtest du tun?"}),
+      el("div",{cls:"row"},[
+        el("button",{type:"button",cls:"pri",text:"Vorhandenes öffnen",onclick:function(){renderInfo(ex)}}),
+        isNew?el("button",{type:"button",text:"Vorhandenes mit diesen Angaben aktualisieren",onclick:function(){var held=mergeInto(ex,v);if(persist()){toast("Vorhandenes Gerät aktualisiert."+(held?" Übernahme bitte hier eintragen.":""),held?6000:2600);renderDevice(ex,false)}}}):null,
+        el("button",{type:"button",text:"Abbrechen",onclick:function(){dupBox.textContent=""}})])]);
+    dupBox.appendChild(b);b.scrollIntoView({behavior:"smooth",block:"center"})}
+  showDet(el("div",{cls:"card"},[
+    el("div",{cls:"row top"},[el("strong",{cls:"big",text:dname(c)||"Neues Gerät"}),el("span",{cls:"status "+(isNew?"new":"found"),text:isNew?"Neues Gerät":"Gerät"})]),
+    el("div",{cls:"grid"},[
+      field("Inventar-Etikett","d-et",c.etikett,{options:[["","(nicht angegeben)"]].concat(ETS)}),
+      field("Geräte-ID (Etikett-Nr.)","d-id",c.id,{paste:true,ph:"leer lassen, wenn kein Etikett"}),
+      field("Seriennummer (S/N)","d-sn",c.sn,{paste:true}),
+      field("Kategorie","d-vrsta",c.vrsta,{list:"vrste",ph:"auswählen oder eingeben"}),
+      field("Gerät","d-uredjaj",c.uredjaj,{ph:"z. B. Toshiba S300 Pro 8TB"}),
+      field("Dokument","d-doktip",c.dokTip||"Lieferschein",{options:["Lieferschein","Firmenauftrag","Ohne Dokument","Sonstiges"]}),
+      field("Dokumentnummer","d-dok",c.dok,{paste:true}),
+      field("Mat.Nr.","d-matnr",c.matnr),
+      field("Eingangsdatum","d-prijem",c.prijem,{type:"date"})
+    ]),
+    el("h3",{text:"Übernahme"}),
+    el("div",{cls:"grid"},[
+      field("Übernommen von","d-preuzeo",c.preuzeo,{list:"osobe"}),
+      field("Übernahmedatum","d-datum",c.datum,{type:"date",today:true}),
+      field("Standort","d-lokacija",c.lokacija,{wide:true,ph:"z. B. Währinger Gürtel 18-20, F9.17"}),
+      field("Anmerkung","d-napomena",c.napomena,{wide:true,area:true})
+    ]),
+    el("h3",{text:"Netzwerk"}),
+    el("div",{cls:"grid"},[
+      field("Hostname","d-host",c.host,{}),
+      field("IP-Adresse","d-ip",c.ip,{}),
+      field("MAC-Adresse","d-mac",c.mac,{}),
+      field("Im Netz registriert am","d-netz",c.netz,{type:"date",today:true})
+    ]),
+    okSig(c.potpis)?el("div",{cls:"f",style:"margin-top:12px"},[el("label",{text:"Gespeicherte Unterschrift"}),sigImg(c.potpis)]):null,
+    el("div",{style:"margin-top:12px"},[sig.node]),
+    dupBox,
+    el("div",{cls:"row"},[
+      el("button",{cls:"pri",text:"Speichern",onclick:save}),
+      (!isNew&&c.preuzeo)?el("button",{text:"Übernahmebestätigung",onclick:function(){receiptDev(c)}}):null,
+      el("button",{text:"Schließen",onclick:closeDet}),
+      isNew?null:arm("Gerät löschen",function(){S.devices=S.devices.filter(function(x){return x!==d});if(persist()){toast("Gelöscht");closeDet()}})
+    ])
+  ]));
+  function drawBl(){renderBlEdit(blBox,c,val("d-vrsta"))}
+
+}
+
+function renderMat(key){
+  var m=S.mats[key];if(!m)return;var st=stock(m),min=minOf(m),A0=articles()[artKeyMat(m,key)],low=A0?A0.low:st<min;
+  var sig=pad("Unterschrift bei Übernahme (Apple Pencil oder Finger)");
+  var hist=el("div");
+  m.mov.slice().reverse().forEach(function(mv){
+    hist.appendChild(el("div",{cls:"hrow"},[
+      el("span",{cls:"q "+mv.t,text:(mv.t==="in"?"+":"−")+mv.kol}),
+      el("span",{text:fmt(mv.datum)}),
+      el("span",{cls:"ht",text:mv.t==="in"?(((mv.dokTip||"Eingang")+" "+(mv.dok||"")).trim()):([mv.osoba,mv.lokacija,mv.sn].filter(Boolean).join(" · ")+(okSig(mv.potpis)?" ✍":""))}),
+      mv.t==="out"?el("button",{cls:"sm",text:"Bestätigung",onclick:function(){receiptMov(m,mv)}}):null,
+      arm("Löschen",function(){var i=m.mov.indexOf(mv);if(i>-1)m.mov.splice(i,1);if(persist())renderMat(key)},"sm danger")
+    ]))});
+  function saveInfo(){m.naziv=val("m-naziv");m.vrsta=val("m-vrsta");var n=parseInt(val("m-min"),10);m.min=isNaN(n)?5:Math.max(0,n);if(persist()){toast("Gespeichert");renderMat(key)}}
+  function issue(){
+    var k=parseInt(val("m-kol"),10),s=stock(m);
+    if(!(k>0)){toast("Menge eingeben.");return}
+    if(k>s){toast("Nur "+s+" Stk. auf Lager.");return}
+    var os=val("m-osoba");if(!os){toast("Bitte Empfänger eingeben.");return}
+    m.mov.push({t:"out",kol:k,datum:today(),osoba:os,lokacija:val("m-lok"),sn:val("m-sn"),napomena:val("m-nap"),potpis:sig.get(),ts:Date.now()});
+    if(persist()){var ns=stock(m),A1=articles()[artKeyMat(m,key)],lw=A1?A1.low:ns<minOf(m);toast(lw?"Ausgegeben. Achtung: nur noch "+(A1?A1.total:ns)+" Stk.!":"Ausgegeben. Bestand: "+ns+" Stk.",lw?6000:2600);renderMat(key)}
+  }
+  showDet(el("div",{cls:"card"},[
+    el("div",{cls:"row top"},[el("strong",{cls:"big",text:m.naziv||m.matnr}),el("span",{cls:"status "+(low?"new":"found"),text:"Bestand: "+st+" Stk."})]),
+    low?el("p",{cls:"warnp",text:"Unter Mindestbestand ("+min+" Stk.). Zeit für eine Nachbestellung."}):null,
+    el("div",{cls:"grid"},[
+      field("Bezeichnung","m-naziv",m.naziv,{wide:true}),
+      field("Kategorie","m-vrsta",m.vrsta,{list:"vrste"}),
+      field("Mat.Nr.","m-mat",m.matnr||"—",{ro:true}),
+      field("Warnen, wenn unter (Stk.)","m-min",String(min),{num:true})
+    ]),
+    el("div",{cls:"row"},[el("button",{text:"Daten speichern",onclick:saveInfo})]),
+    el("h3",{text:"Ausgabe"}),
+    el("div",{cls:"grid"},[
+      field("Menge","m-kol","1",{num:true}),
+      field("Übernommen von","m-osoba","",{list:"osobe"}),
+      field("Standort","m-lok","",{wide:true}),
+      field("Geräte-ID (falls Etikett vorhanden)","m-sn","",{paste:true}),
+      field("Anmerkung","m-nap","",{area:true})
+    ]),
+    el("div",{style:"margin-top:12px"},[sig.node]),
+    el("div",{cls:"row"},[
+      el("button",{cls:"pri",text:"Ausgeben",onclick:issue}),
+      el("button",{text:"Wareneingang buchen",onclick:function(){showTab("prijem");renderPrijem({tip:"LS",matnr:key})}}),
+      el("button",{text:"Schließen",onclick:closeDet})
+    ]),
+    el("h3",{text:"Verlauf"}),
+    m.mov.length?hist:el("p",{cls:"hint",text:"Noch keine Bewegungen."})
+  ]));
+}
+
+function renderDoc(q){
+  var nq=norm(q),card=el("div",{cls:"card"},[el("div",{cls:"row top"},[el("strong",{cls:"big",text:"Dokument "+q})])]);
+  Object.keys(S.mats).forEach(function(k){var m=S.mats[k];m.mov.forEach(function(mv){if(mv.t==="in"&&norm(mv.dok)===nq)
+    card.appendChild(el("button",{cls:"link",text:mv.kol+" × "+(m.naziv||m.matnr)+(m.matnr?" (Mat.Nr. "+m.matnr+")":"")+" · "+fmt(mv.datum)+" · aktueller Bestand: "+stock(m),onclick:function(){renderMat(k)}}))})});
+  S.devices.forEach(function(d){if(norm(d.dok)===nq)card.appendChild(el("button",{cls:"link",text:dname(d)+" · "+[d.vrsta,d.uredjaj].filter(Boolean).join(" · ")+(d.preuzeo?" · übernommen von: "+d.preuzeo:" · nicht ausgegeben"),onclick:function(){renderDevice(d,false)}}))});
+  card.appendChild(el("div",{cls:"row"},[el("button",{text:"Schließen",onclick:closeDet})]));
+  showDet(card)}
+
+function renderNotFound(q){
+  showDet(el("div",{cls:"card"},[
+    el("div",{cls:"row top"},[el("strong",{cls:"big",text:q}),el("span",{cls:"status new",text:"Nicht im System"})]),
+    el("p",{text:"Zu diesem Suchbegriff gibt es keinen Eintrag."}),
+    el("details",{},[el("summary",{cls:"hint",text:"Jetzt erfassen?"}),
+    el("div",{cls:"row"},[
+      el("button",{cls:"pri",text:"Neues Gerät mit dieser ID",onclick:function(){renderDevice({id:q,etikett:detectEt(q),prijem:today(),dokTip:"Ohne Dokument"},true)}}),
+      el("button",{text:"Neues Gerät mit dieser S/N",onclick:function(){renderDevice({sn:q,etikett:"Ohne Etikett",prijem:today(),dokTip:"Ohne Dokument"},true)}}),
+      el("button",{text:"Dokumentnummer: Wareneingang",onclick:function(){showTab("prijem");renderPrijem({dok:q})}})
+    ])]),
+    el("div",{cls:"row"},[el("button",{text:"Schließen",onclick:closeDet})])
+  ]))}
+
+function sp(n,s,m,c){n.dataset.s=s;if(m)n.dataset.m=m;if(c)n.classList.add(c);return n}
+var ETS=["AKH EDV","Wien Digital","Ohne Etikett"];
+function detectEt(id){id=str(id).trim();return /^\d{8}$/.test(id)?"AKH EDV":/^\d{6}$/.test(id)?"Wien Digital":""}
+function renderPrijem(p){
+  p=p||{};var tip=p.tip==="FA"?"FA":"LS",box=$("prijemCard");box.textContent="";
+  var rows=el("div"),lastEt=p.et||"AKH EDV";
+  function keep(){p.dok=val("p-dok");p.datum=val("p-datum");p.lok=val("p-lok")}
+  function addRow(pre){pre=pre||{};var I={et:uid(),id:uid(),sn:uid(),mat:uid(),nz:uid(),vr:uid(),kol:uid(),bl:uid()},r;
+    var rm=el("button",{type:"button",cls:"sm",text:"Entfernen",onclick:function(){r.remove()}});
+    var cells=[sp(field("Inventar-Etikett",I.et,pre.et||lastEt,{options:ETS}),3,0),
+      sp(field("Geräte-ID (Etikett-Nr.)",I.id,pre.id,{paste:true,ph:"8 Ziffern"}),4,0,"idf"),
+      sp(field("Seriennummer (S/N)",I.sn,pre.sn,{paste:true,ph:"vom Gerät oder Karton"}),5,0,"idf"),
+      sp(field("Bezeichnung (Hersteller und Modell)",I.nz,pre.naziv,{ph:tip==="LS"?"z. B. Apple iPad 9 oder USB-C Kabel":"z. B. Lenovo ThinkPad T14"}),tip==="LS"?6:7),
+      sp(field("Kategorie",I.vr,pre.vrsta,{list:"vrste"}),tip==="LS"?4:5,6)];
+    if(tip==="LS")cells.push(sp(field("Menge",I.kol,pre.kol||"1",{num:true}),2,6));
+    var blc=null;
+    cells.push(sp(field("Mat.Nr.",I.mat,pre.matnr,{paste:true}),5,0,"idf"),sp(el("div"),5),sp(rm,2));
+    r=el("div",{cls:"posrow"},cells);r._ids=I;r._blc=blc;rows.appendChild(r);
+    var et=r.querySelector("#"+I.et),id=r.querySelector("#"+I.id),sn=r.querySelector("#"+I.sn),kol=tip==="LS"?r.querySelector("#"+I.kol):null;
+    function sync(){var no=et.value==="Ohne Etikett";id.disabled=no;if(no)id.value="";id.placeholder=no?"kein Etikett":(et.value==="Wien Digital"?"6 Ziffern":"8 Ziffern");
+      if(kol){var dev=!!(id.value.trim()||sn.value.trim());kol.disabled=dev;if(dev)kol.value="1"}}
+    et.addEventListener("change",function(){lastEt=et.value;sync()});
+    function onId(){var d=detectEt(id.value);if(d&&d!==et.value){et.value=d;lastEt=d}sync()}
+    id.addEventListener("input",onId);id.addEventListener("change",onId);sn.addEventListener("input",sync);sn.addEventListener("change",sync);
+    r.querySelector("#"+I.mat).addEventListener("change",function(e){var k=findMatKey(e.target.value);if(k){var m=S.mats[k],nz=$(I.nz),vr=$(I.vr);if(!nz.value)nz.value=m.naziv||"";if(!vr.value)vr.value=m.vrsta||""}});
+    sync()}
+  function drawBlc(blc,I){blc.textContent="";
+    var inp=el("input",{id:I.bl,autocomplete:"off",autocapitalize:"characters",spellcheck:"false",cls:"blk",maxlength:"120",placeholder:"z. B. 7E146DD5-8EE8-463A-A24C-08E25BCB1C2A(113118)"});
+    blc.appendChild(el("label",{"for":I.bl,text:"BitLocker-Code"}));
+    blc.appendChild(el("div",{cls:"inline"},[inp,el("button",{type:"button",text:"Einfügen",onclick:function(){pasteTo(inp)}})]))}
+  function readRows(){return [].slice.call(rows.children).map(function(r){var I=r._ids,et=val(I.et);
+    return{et:et,id:et==="Ohne Etikett"?"":val(I.id),sn:val(I.sn),matnr:val(I.mat),naziv:val(I.nz),vrsta:val(I.vr),kol:tip==="LS"?val(I.kol):"1",bl:(r._blc&&!r._blc.hidden)?val(I.bl):""}})}
+  var confBox=el("div");
+  function showConf(conf){confBox.textContent="";var dec={};
+    var b=el("div",{cls:"card dlg"},[el("p",{cls:"warnp",text:conf.length===1?"1 Gerät ist bereits vorhanden.":conf.length+" Geräte sind bereits vorhanden."}),
+      el("p",{cls:"hint",text:"Es werden keine doppelten Geräte angelegt. Wähle für jedes Gerät, was passieren soll. Alle anderen Positionen werden normal gespeichert."})]);
+    conf.forEach(function(c){var nm=c.v.id||("S/N "+c.v.sn),line=el("div",{cls:"hrow"});
+      if(c.twin){line.appendChild(el("span",{cls:"ht",text:nm+": steht mehrfach in dieser Liste. Wird nur einmal gespeichert."}));b.appendChild(line);return}
+      var ex=c.ex;dec[c.i]="skip";
+      var o1=el("button",{type:"button","aria-pressed":"true",text:"Überspringen"}),o2=el("button",{type:"button","aria-pressed":"false",text:"Vorhandenes aktualisieren"});
+      function pick(x){dec[c.i]=x;o1.setAttribute("aria-pressed",String(x==="skip"));o2.setAttribute("aria-pressed",String(x==="upd"))}
+      o1.addEventListener("click",function(){pick("skip")});o2.addEventListener("click",function(){pick("upd")});
+      line.appendChild(el("div",{cls:"ht"},[el("strong",{text:nm}),el("div",{cls:"hint",style:"margin:2px 0 0",text:"Vorhanden: "+[ex.etikett,[ex.vrsta,ex.uredjaj].filter(Boolean).join(" "),ex.preuzeo?"bei "+ex.preuzeo:"auf Lager",ex.lokacija,ex.dok?"Eingang "+ex.dokTip+" "+ex.dok:""].filter(Boolean).join(" · ")}),
+        el("div",{cls:"opt"},[o1,o2,el("button",{type:"button",text:"Ansehen",onclick:function(){renderInfo(ex);showTab("trazi")}})])]));
+      b.appendChild(line)});
+    b.appendChild(el("div",{cls:"row"},[el("button",{type:"button",cls:"pri",text:"Speichern fortsetzen",onclick:function(){save(dec)}}),el("button",{type:"button",text:"Zurück zur Eingabe",onclick:function(){confBox.textContent=""}})]));
+    confBox.appendChild(b);b.scrollIntoView({behavior:"smooth",block:"center"})}
+  async function save(dec){
+    var dok=val("p-dok"),datum=val("p-datum")||today(),lok=val("p-lok"),all=readRows();
+    var devs=all.filter(function(x){return x.id||x.sn}),pos=[],bad=false,miss=false;
+    all.forEach(function(x){if(x.id||x.sn)return;if(!x.matnr&&!x.naziv)return;if(tip==="FA"){miss=true;return}var k=parseInt(x.kol,10);if(!(k>0)){bad=true;return}pos.push({matnr:x.matnr,naziv:x.naziv,vrsta:x.vrsta,kol:k})});
+    if(miss){toast("Bei Firmenauftrag braucht jedes Gerät eine Geräte-ID oder Seriennummer.");return}
+    if(bad){toast("Mengen prüfen.");return}
+    if(!devs.length&&!pos.length){toast(tip==="LS"?"Mindestens eine Position eintragen.":"Geräte-ID oder Seriennummer eingeben.");return}
+    var seen=[],conf=[];
+    devs.forEach(function(x,i){var v={id:x.id,sn:x.sn};
+      var twin=seen.find(function(y){return (v.id&&norm(y.id)===norm(v.id))||(v.sn&&norm(y.sn)===norm(v.sn))});
+      if(twin){conf.push({i:i,twin:true,v:v});return}seen.push(v);
+      var cl=clash(v,null);if(cl)conf.push({i:i,ex:cl,v:v})});
+    if(conf.length&&!dec){showConf(conf);return}
+    dec=dec||{};var n=0,u=0,first=null,dt=tip==="LS"?"Lieferschein":"Firmenauftrag";
+    devs.forEach(function(x,i){var c0=conf.find(function(c){return c.i===i});
+      var nv=fixDev({etikett:x.et,id:x.id,sn:x.sn,uredjaj:x.naziv,vrsta:x.vrsta,matnr:x.matnr,dokTip:dt,dok:dok,prijem:datum,lokacija:lok,bitl:x.bl});
+      if(!c0){S.devices.push(nv);n++;first=first||nv;return}
+      if(c0.twin)return;
+      if(dec[i]==="upd"){mergeInto(c0.ex,nv);u++;first=first||c0.ex}});
+    pos.forEach(function(x){var key=findMatKey(x.matnr||x.naziv)||(x.matnr||x.naziv);
+      var m=S.mats[key]||(S.mats[key]={matnr:x.matnr,naziv:x.naziv,vrsta:x.vrsta,min:5,mov:[]});
+      if(x.naziv)m.naziv=x.naziv;if(x.vrsta)m.vrsta=x.vrsta;if(x.matnr&&!m.matnr)m.matnr=x.matnr;
+      m.mov.push({t:"in",kol:x.kol,datum:datum,dok:dok,dokTip:"Lieferschein",ts:Date.now()})});
+    if(!n&&!u&&!pos.length){toast("Nichts gespeichert, alle Geräte übersprungen.");confBox.textContent="";return}
+    var sk=conf.filter(function(c){return !c.twin&&dec[c.i]!=="upd"}).length;
+    if(persist()){toast([n?"Neue Geräte: "+n:"",u?"aktualisiert: "+u:"",sk?"übersprungen: "+sk:"",pos.length?"Stückware: "+pos.length+(pos.length===1?" Position":" Positionen"):""].filter(Boolean).join(", "),5000);
+      renderPrijem({tip:tip,et:lastEt});
+      if(n+u===1&&!pos.length)openCode(dkey(first));else if(n+u)showTab("uredjaji");else if(dok)openCode(dok);else showTab("stanje")}
+  }
+  box.appendChild(el("h2",{text:"Wareneingang"}));
+  box.appendChild(el("div",{cls:"seg",role:"group","aria-label":"Dokumentart"},[
+    el("button",{type:"button","aria-pressed":String(tip==="LS"),text:"Lieferschein",onclick:function(){keep();p.tip="LS";p.et=lastEt;renderPrijem(p)}}),
+    el("button",{type:"button","aria-pressed":String(tip==="FA"),text:"Firmenauftrag",onclick:function(){keep();p.tip="FA";p.et=lastEt;renderPrijem(p)}})
+  ]));
+  box.appendChild(el("p",{cls:"hint",text:tip==="LS"?"Geräte mit Etikett oder Seriennummer werden einzeln erfasst, mit Verlauf. Positionen ohne ID und S/N, z. B. Kabel, werden als Stückware mit Menge eingelagert.":"Jedes Gerät ist ein eigener Eintrag. Geräte-ID und/oder Seriennummer eintragen, mindestens eines davon."}));
+  box.appendChild(el("div",{cls:"grid",style:"margin-top:12px"},[
+    field(tip==="LS"?"Lieferscheinnummer":"Auftragsnummer","p-dok",p.dok,{paste:true}),
+    field("Eingangsdatum","p-datum",p.datum||today(),{type:"date",today:true}),
+    field("Installationsort (optional)","p-lok",p.lok,{wide:true})
+  ]));
+  box.appendChild(el("h3",{text:tip==="LS"?"Positionen":"Geräte"}));
+  box.appendChild(rows);
+  box.appendChild(el("div",{cls:"row"},[el("button",{type:"button",text:tip==="LS"?"+ Position hinzufügen":"+ Gerät hinzufügen",onclick:function(){addRow()}})]));
+  box.appendChild(confBox);
+  box.appendChild(el("div",{cls:"row"},[el("button",{cls:"pri",text:"Eingang speichern",onclick:function(){save()}})]));
+  var pre=null;if(p.matnr&&S.mats[p.matnr]){var mm=S.mats[p.matnr];pre={matnr:mm.matnr||"",naziv:mm.naziv,vrsta:mm.vrsta}}
+  addRow(pre);
+}
+
+function table(head,rows){var t=el("table"),h=t.createTHead().insertRow();head.forEach(function(x){h.appendChild(el("th",{text:x}))});
+  var b=t.createTBody();rows.forEach(function(r){var tr=b.insertRow();r.cells.forEach(function(c){var td=tr.insertCell();if(c&&typeof c==="object"){td.textContent=c.t;td.className=c.c||""}else td.textContent=c==null?"":c});tr.addEventListener("click",r.go)});
+  return el("div",{cls:"tablewrap"},[t])}
+
+function renderStanje(){
+  var q=norm(val("sSearch")),box=$("sTable");box.textContent="";var A=articles();
+  var arr=Object.keys(A).map(function(k){return A[k]}).filter(function(a){return !q||[a.name,a.matnr,a.vrsta].some(function(x){return norm(x).indexOf(q)>-1})});
+  if(!arr.length){box.appendChild(el("div",{cls:"empty card",text:Object.keys(A).length?"Keine Treffer.":"Noch kein Bestand. Ware unter „Eingang“ erfassen."}));return}
+  arr.sort(function(a,b){if(a.low!==b.low)return a.low?-1:1;return cmp(a.name||a.key,b.name||b.key)});
+  box.appendChild(table(["Bezeichnung","Mat.Nr.","Kategorie","Auf Lager","Ausgegeben","Warnung"],arr.map(function(a){
+    return{cells:[a.name||"—",a.matnr,a.vrsta,a.low?{t:a.total+" Stk.",c:"low"}:a.total+" Stk.",a.outQty+a.devOut.length,a.min>0?"unter "+a.min:"aus"],go:function(){showTab("trazi");$("scan").value="";renderArt(a.key)}}})));
+}
+
+function openDev(d){showTab("trazi");$("scan").value=dkey(d);renderInfo(d)}
+function renderUredjaji(){
+  var q=norm(val("uSearch")),vf=$("vf").value,box=$("uTable");box.textContent="";
+  var devs=S.devices.filter(function(d){return (!vf||d.vrsta===vf)&&(!q||[d.etikett,d.id,d.sn,d.vrsta,d.uredjaj,d.dok,d.dokTip,d.preuzeo,d.lokacija,d.matnr,d.napomena,d.host,d.ip,d.mac].concat(histWords(d)).some(function(x){return norm(x).indexOf(q)>-1}))});
+  var ab={Lieferschein:"LS ",Firmenauftrag:"FA "};
+  if($("mode").value==="osobe"){
+    var g={};function add(name,item){var k=norm(name);if(!g[k])g[k]={label:str(name).trim(),items:[]};g[k].items.push(item)}
+    devs.forEach(function(d){if(!q||[d.id,d.sn,d.vrsta,d.uredjaj,d.dok,d.dokTip,d.preuzeo,d.lokacija,d.matnr,d.napomena,d.host,d.ip,d.mac].some(function(x){return norm(x).indexOf(q)>-1}))add(d.preuzeo,{txt:[dname(d),d.vrsta,d.uredjaj,d.lokacija].filter(Boolean).join(" · ")+(okSig(d.potpis)?" ✍":""),go:function(){openDev(d)}});
+      (d.hist||[]).forEach(function(h){if(!h.osoba)return;if(q&&[h.osoba,h.lokacija,d.id,d.sn,d.uredjaj,d.vrsta].every(function(x){return norm(x).indexOf(q)<0}))return;
+        add(h.osoba,{txt:[dname(d),d.vrsta,d.uredjaj].filter(Boolean).join(" · ")+" · früher, "+fmt(h.od)+" – "+fmt(h["do"])+(okSig(h.potpis)?" ✍":""),go:function(){openDev(d)}})})});
+    Object.keys(S.mats).forEach(function(k){var m=S.mats[k];if(vf&&m.vrsta!==vf)return;m.mov.forEach(function(mv){if(mv.t!=="out")return;
+      if(q&&[mv.osoba,m.naziv,m.matnr,mv.lokacija,mv.sn].every(function(x){return norm(x).indexOf(q)<0}))return;
+      add(mv.osoba,{txt:mv.kol+" × "+(m.naziv||m.matnr)+" · "+fmt(mv.datum)+(mv.lokacija?" · "+mv.lokacija:"")+(okSig(mv.potpis)?" ✍":""),go:function(){showTab("trazi");renderMat(k)}})})});
+    var keys=Object.keys(g).sort(function(a,b){if(!a)return 1;if(!b)return -1;return g[b].items.length-g[a].items.length||cmp(a,b)});
+    if(!keys.length){box.appendChild(el("div",{cls:"empty card",text:"Keine Treffer."}));return}
+    keys.forEach(function(k){var n=g[k].items.length,d=el("details",{cls:"card"},[el("summary",{text:(g[k].label||"Niemandem ausgegeben")+" — "+n+(n===1?" Eintrag":" Einträge")})]);
+      g[k].items.forEach(function(it){d.appendChild(el("p",{cls:"pr",text:it.txt,onclick:it.go}))});box.appendChild(d)});
+    return}
+  if(!devs.length){box.appendChild(el("div",{cls:"empty card",text:S.devices.length?"Keine Treffer.":"Noch keine Geräte. Firmenauftrag unter „Eingang“ erfassen oder ID scannen."}));return}
+  devs.sort(function(a,b){return str(b.prijem).localeCompare(str(a.prijem))});
+  box.appendChild(table(["Etikett","ID","S/N","Kategorie","Gerät","Dokument","Eingang","Übernommen von","Übernommen am","Standort","Unterschrift"],devs.map(function(d){
+    return{cells:[d.etikett==="Ohne Etikett"?"ohne":d.etikett,d.id,d.sn,d.vrsta,d.uredjaj,d.dok?((ab[d.dokTip]||"")+d.dok):"",fmt(d.prijem),d.preuzeo,(d.preuzeo||d.datum)?fmt(d.datum):{t:"offen",c:"low"},d.lokacija,okSig(d.potpis)?"✍":""],go:function(){openDev(d)}}})));
+}
+
+async function saveFile(name,data,ok){
+  if(window.claude&&window.claude.use){
+    try{var dl=await window.claude.use("downloads");if(!dl){toast("Speichern ist in dieser Ansicht nicht verfügbar.");return false}
+      await dl.save({filename:name,data:data});toast(ok);return true}
+    catch(e){if(!e||e.code!=="declined")toast("Speichern fehlgeschlagen.");return false}}
+  try{var type=/\.html$/.test(name)?"text/html":/\.json$/.test(name)?"application/json":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    var blob=data instanceof Blob?data:new Blob([data],{type:type}),u=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},60000);toast(ok);return true}
+  catch(e){toast("Speichern fehlgeschlagen.");return false}}
+function stamp(t){if(!t)return "noch nie";var d=new Date(t);return fmt(d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"))+", "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
+var REM=30*60*1000,snooze=0;
+function checkRem(){var b=$("expRem");if(!b)return;var now=Date.now(),nb=S.chg>(S.bkp||0);
+  var show=!(OC&&(syncState==="ok"||syncState==="busy"))&&S.chg&&nb&&now-S.chg>=REM&&now>snooze;b.hidden=!show;if(!show)return;b.textContent="";
+  b.appendChild(el("p",{cls:"warnp",text:"Änderungen seit "+stamp(S.chg)+" sind noch nicht gesichert."}));
+  b.appendChild(el("div",{cls:"row"},[el("button",{type:"button",cls:"pri",text:"Sicherung speichern",onclick:doBackup}),
+    el("button",{type:"button",text:"Später",onclick:function(){snooze=Date.now()+REM;checkRem()}})]))}
+async function doBackup(){if(await saveFile("IT-Inventar-Sicherung.json",JSON.stringify(S,function(k,v){return (k==="bl"||k==="bitl")?undefined:v}),"Sicherung ist fertig.")){S.bkp=Date.now();persistMeta()}}
+async function exportXlsx(){
+  if(typeof XLSX==="undefined"){toast("Excel-Modul nicht geladen. Internetverbindung prüfen und Seite neu laden.");return}
+  if(!S.devices.length&&!Object.keys(S.mats).length){toast("Keine Daten zum Exportieren.");return}
+  var withBl=false;if(withBl&&!VK&&S.devices.some(function(d){return d.bl&&!d.bitl})){toast("Für ältere, verschlüsselte Schlüssel zuerst den Tresor entsperren.");return}
+  var u=[["Etikett","ID","Seriennummer","Kategorie","Gerät","Mat.Nr.","Dokument","Dokumentnummer","Eingangsdatum","Übernommen von","Übernahmedatum","Standort","Hostname","IP-Adresse","MAC-Adresse","Im Netz seit","Anmerkung","Unterschrieben"]];if(withBl)u[0].push("BitLocker-Code");
+  var devs=S.devices.slice().sort(function(a,b){return str(a.prijem).localeCompare(str(b.prijem))});
+  for(var di=0;di<devs.length;di++){var d=devs[di],row=[d.etikett,d.id,d.sn,d.vrsta,d.uredjaj,d.matnr,d.dokTip,d.dok,fmt(d.prijem),d.preuzeo,fmt(d.datum),d.lokacija,d.host,d.ip,d.mac,fmt(d.netz),d.napomena,okSig(d.potpis)?"ja":"nein"];
+    if(withBl){var bt=d.bitl;if(!bt&&d.bl){try{bt=await decText(d.bl)}catch(e){bt="(Fehler)"}}row.push(bt)}u.push(row)}
+  var s=[["Mat.Nr.","Bezeichnung","Kategorie","Auf Lager","davon Geräte","Ausgegeben","Warnung unter","Unter Minimum"]],mv=[];
+  Object.keys(S.mats).forEach(function(k){S.mats[k].mov.forEach(function(x){mv.push({m:S.mats[k],x:x})})});
+  var AA=articles();Object.keys(AA).forEach(function(k){var a=AA[k];s.push([a.matnr,a.name,a.vrsta,a.total,a.devIn.length,a.outQty+a.devOut.length,a.min>0?a.min:"aus",a.low?"JA":""])});
+  mv.sort(function(a,b){return str(a.x.datum).localeCompare(str(b.x.datum))||(a.x.ts||0)-(b.x.ts||0)});
+  var k=[["Datum","Bewegung","Mat.Nr.","Bezeichnung","Menge","Dokument","Übernommen von","Standort","Geräte-ID","Anmerkung","Unterschrieben"]];
+  mv.forEach(function(o){var x=o.x;k.push([fmt(x.datum),x.t==="in"?"Eingang":"Ausgabe",o.m.matnr,o.m.naziv,x.t==="in"?x.kol:-x.kol,x.dok?(str(x.dokTip)+" "+x.dok).trim():"",x.osoba||"",x.lokacija||"",x.sn||"",x.napomena||"",x.t==="out"?(okSig(x.potpis)?"ja":"nein"):""])});
+  var hv=[["Etikett","Geräte-ID","Seriennummer","Kategorie","Gerät","Person","Standort","Von","Bis","Rückgabe-Anmerkung","Unterschrieben"]];
+  devs.forEach(function(d){(d.hist||[]).forEach(function(h){hv.push([d.etikett,d.id,d.sn,d.vrsta,d.uredjaj,h.osoba,h.lokacija,fmt(h.od),fmt(h["do"]),h.rn,okSig(h.potpis)?"ja":"nein"])});
+    if(d.preuzeo||d.datum)hv.push([d.etikett,d.id,d.sn,d.vrsta,d.uredjaj,d.preuzeo,d.lokacija,fmt(d.datum),"aktuell","",okSig(d.potpis)?"ja":"nein"])});
+  var wb=XLSX.utils.book_new();
+  [["Geräte",u],["Bestand",s],["Bewegungen",k],["Geräteverlauf",hv]].forEach(function(p){var ws=XLSX.utils.aoa_to_sheet(p[1]);
+    ws["!cols"]=p[1][0].map(function(h,i){var w=10;p[1].forEach(function(r){w=Math.max(w,str(r[i]).length+2)});return{wch:Math.min(42,w)}});
+    XLSX.utils.book_append_sheet(wb,ws,p[0])});
+  var buf=XLSX.write(wb,{bookType:"xlsx",type:"array"});
+  if(await saveFile((withBl?"IT-Inventar-mit-BitLocker-":"IT-Inventar-")+today()+".xlsx",new Blob([buf]),"Excel-Datei ist fertig.")){S.exp=Date.now();persistMeta()}
+}
+
+function esc(s){return str(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function receipt(o){
+  var rows=[["Datum der Übernahme",fmt(o.datum)],["Übernommen von",o.osoba],["Standort",o.lokacija],["Gerät / Artikel",o.naziv],["Inventar-Nr.",o.id],["Seriennummer",o.sn],["Material-Nr.",o.matnr],["Menge",o.kol?o.kol+" Stk.":""],["Lieferschein / Auftrag",o.dok],["Anmerkung",o.napomena]].filter(function(r){return r[1]});
+  var h='<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Übernahmebestätigung</title><style>body{font-family:Arial,Helvetica,sans-serif;color:#111;background:#fff;max-width:700px;margin:32px auto;padding:0 16px}h1{font-size:22px}table{border-collapse:collapse;width:100%}td{border:1px solid #999;padding:8px;vertical-align:top}td:first-child{width:40%;background:#f2f2f2}.sig{margin-top:28px}.sig img{display:block;max-width:360px;border-bottom:1px solid #111}</style></head><body><h1>Übernahmebestätigung</h1><p>Hiermit wird die Übernahme folgender Ausstattung bestätigt.</p><table>'
+   +rows.map(function(r){return "<tr><td>"+esc(r[0])+"</td><td>"+esc(r[1])+"</td></tr>"}).join("")
+   +'</table><div class="sig"><p>Unterschrift:</p>'+(okSig(o.potpis)?'<img alt="Unterschrift" src="'+o.potpis+'">':"<p>(nicht unterschrieben)</p>")+"<p>"+esc(o.osoba)+"</p></div></body></html>";
+  var tag=str(o.id||o.sn||o.matnr).replace(/[^A-Za-z0-9_-]/g,"");
+  saveFile("Uebernahme-"+(tag?tag+"-":"")+(o.datum||today())+".html",h,"Bestätigung ist fertig.");
+}
+function receiptDev(c){receipt({datum:c.datum,osoba:c.preuzeo,lokacija:c.lokacija,naziv:[c.vrsta,c.uredjaj].filter(Boolean).join(" – "),id:c.id,sn:c.sn,matnr:c.matnr,dok:c.dok?(c.dokTip+" "+c.dok):"",napomena:c.napomena,potpis:c.potpis})}
+function receiptMov(m,mv){receipt({datum:mv.datum,osoba:mv.osoba,lokacija:mv.lokacija,naziv:m.naziv,id:mv.sn,matnr:m.matnr,kol:mv.kol,napomena:mv.napomena,potpis:mv.potpis})}
+
+function parseCsv(text){text=text.replace(/^\ufeff/,"");var rows=[],row=[],cell="",q=false;
+  for(var i=0;i<text.length;i++){var c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){cell+='"';i++}else q=false}else cell+=c}
+    else if(c==='"')q=true;else if(c===";"||c==="\t"){row.push(cell);cell=""}
+    else if(c==="\n"){row.push(cell);rows.push(row);row=[];cell=""}else if(c!=="\r")cell+=c}
+  if(cell||row.length){row.push(cell);rows.push(row)}return rows}
+function importCsv(text){var rows=parseCsv(text);if(rows.length<2){toast("Datei ist leer.");return}
+  var hd=rows[0].map(norm);function ix(n){return hd.indexOf(n)}
+  var map={id:ix("id"),vrsta:ix("vrsta"),uredjaj:ix("uređaj"),prijem:ix("datum prijema"),ls:ix("lieferschein"),preuzeo:ix("preuzeo"),datum:ix("datum preuzimanja"),lokacija:ix("lokacija"),napomena:ix("napomena")};
+  if(map.id<0){toast("CSV-Datei nicht erkannt.");return}
+  var a=0;rows.slice(1).forEach(function(r){function g(k){return map[k]>-1?str(r[map[k]]).trim():""}var id=g("id");if(!id)return;
+    var d=fixDev({id:id,vrsta:g("vrsta"),uredjaj:g("uredjaj"),prijem:parseDate(g("prijem")),ls:g("ls"),preuzeo:g("preuzeo"),datum:parseDate(g("datum")),lokacija:g("lokacija"),napomena:g("napomena")});
+    var i=S.devices.findIndex(function(x){return norm(x.id)===norm(id)});if(i>=0)S.devices[i]=d;else S.devices.push(d);a++});
+  if(persist())toast("Importierte Geräte: "+a)}
+function restoreJson(text,force,src){var o;try{o=JSON.parse(text)}catch(e){toast("Datei ist keine gültige Sicherung.");return}
+  if(!o||o.v!==2||!Array.isArray(o.devices)||!o.mats||typeof o.mats!=="object"){toast("Datei stammt nicht aus dieser App.");return}
+  var fc=Number(o.chg)||0,has=S.devices.length||Object.keys(S.mats).length;
+  if(!force&&src!=="oc"&&has&&S.chg&&fc<S.chg){var b=$("rsWarn");b.textContent="";b.hidden=false;
+    b.appendChild(el("p",{cls:"warnp",text:"Achtung: Diese Sicherung ist älter als die Daten auf diesem Gerät."}));
+    b.appendChild(kv([["Stand der Datei",fc?stamp(fc):"unbekannt"],["Stand auf diesem Gerät",stamp(S.chg)]]));
+    b.appendChild(el("p",{cls:"hint",text:"Beim Wiederherstellen gehen die neueren Änderungen auf diesem Gerät verloren."}));
+    b.appendChild(el("div",{cls:"row"},[el("button",{type:"button",cls:"danger",text:"Trotzdem ersetzen",onclick:function(){b.hidden=true;restoreJson(text,true)}}),el("button",{type:"button",cls:"pri",text:"Abbrechen",onclick:function(){b.hidden=true}})]));
+    b.scrollIntoView({behavior:"smooth",block:"center"});return}
+  $("rsWarn").hidden=true;
+  var mats={};Object.keys(o.mats).forEach(function(k){var m=o.mats[k]||{};
+    mats[k]={matnr:str(m.matnr),naziv:str(m.naziv),vrsta:str(m.vrsta),min:m.min,mov:(Array.isArray(m.mov)?m.mov:[]).filter(function(x){return x&&(x.t==="in"||x.t==="out")&&Number(x.kol)>0}).map(function(x){
+      return{t:x.t,kol:Math.floor(Number(x.kol)),datum:str(x.datum),dok:str(x.dok),dokTip:str(x.dokTip),osoba:str(x.osoba),lokacija:str(x.lokacija),sn:str(x.sn),napomena:str(x.napomena),potpis:okSig(x.potpis)?x.potpis:"",ts:Number(x.ts)||0}})}});
+  var nv=okVault(o.vault)?o.vault:null,cur=S.vault,same=cur&&(!nv||(nv.sp===cur.sp&&nv.sr===cur.sr)||(nv.sr===cur.sr)),devs=o.devices.map(fixDev).filter(function(d){return d.id||d.sn}),kept=0;
+  devs.forEach(function(d){if(d.bitl)return;var old=S.devices.find(function(x){return x.bitl&&((d.id&&norm(x.id)===norm(d.id))||(d.sn&&norm(x.sn)===norm(d.sn)))});if(old){d.bitl=old.bitl;kept++}});
+  if(same){devs.forEach(function(d){if(d.bl)return;var old=S.devices.find(function(x){return x.bl&&((d.id&&norm(x.id)===norm(d.id))||(d.sn&&norm(x.sn)===norm(d.sn)))});if(old){d.bl=old.bl;kept++}});nv=cur}
+  S={v:2,devices:devs,mats:mats,cats:Array.isArray(o.cats)?o.cats.map(str).filter(Boolean):[],amin:(o.amin&&typeof o.amin==="object")?o.amin:{},vault:nv,chg:0,exp:Number(o.exp)||0,bkp:Date.now()};
+  VK=null;VRAW=null;clearTimeout(VT);
+  S.chg=fc||Date.now();if(src!=="oc")S.bkp=S.chg;persistMeta();
+  if(src==="oc"){toast("Aktueller Stand aus ownCloud geladen ("+stamp(S.chg)+").",3500);if(curTab==="uredjaji")renderUredjaji();if(curTab==="stanje")renderStanje();if(curTab!=="prijem")$("det").textContent="";return}
+  toast("Sicherung wiederhergestellt. Stand: "+stamp(S.chg),5000);$("det").textContent="";renderVault();ocChanged()}
+
+document.querySelectorAll(".tab").forEach(function(b){b.addEventListener("click",function(){showTab(b.dataset.t)})});
+$("low").addEventListener("click",function(){showTab("stanje")});
+$("go").addEventListener("click",function(){openCode($("scan").value)});
+$("scan").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();openCode($("scan").value)}});
+$("scan").addEventListener("paste",function(){setTimeout(function(){openCode($("scan").value)},60)});
+$("pasteBtn").addEventListener("click",function(){pasteTo($("scan"),openCode)});
+$("sSearch").addEventListener("input",renderStanje);
+$("uSearch").addEventListener("input",renderUredjaji);
+$("mode").addEventListener("change",renderUredjaji);
+$("vf").addEventListener("change",renderUredjaji);
+$("xlsx").addEventListener("click",exportXlsx);
+$("catAdd").addEventListener("click",function(){var v=val("catNew");if(!v)return;if(allVrste().some(function(x){return norm(x)===norm(v)})){toast("Diese Kategorie gibt es schon.");return}S.cats=(S.cats||[]).concat([v]);$("catNew").value="";if(persist())toast("Kategorie hinzugefügt.")});
+$("catNew").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();$("catAdd").click()}});
+$("bk").addEventListener("click",doBackup);
+$("bkRow").insertBefore(arm("Sicherung wiederherstellen",function(){$("rsFile").click()},""),$("rsFile"));
+$("rsFile").addEventListener("change",function(e){var f=e.target.files[0];e.target.value="";if(!f)return;var rd=new FileReader();
+  rd.onload=function(){var t=str(rd.result);if(/\.csv$/i.test(f.name))importCsv(t);else restoreJson(t)};rd.readAsText(f,"utf-8")});
+
+/* ---------- ownCloud-Synchronisation (WebDAV) ---------- */
+var OCK="itinv_oc",OCM="itinv_sync",OC=null,SY={etag:"",dirty:false,last:0},syncState="off",syncMsg="",syncBusy=false,syncAgain=false,syncT=null,seq=0,conflictText=null;
+var OC_DEF={url:"https://cloudius.meduniwien.ac.at/remote.php/webdav/",dir:"IT-Inventar",file:"inventar.json"};
+function ocLoad(){try{var o=JSON.parse(localStorage.getItem(OCK)||"null");OC=(o&&o.user&&o.pass)?o:null}catch(e){OC=null}
+  try{var m=JSON.parse(localStorage.getItem(OCM)||"null");if(m)SY={etag:str(m.etag),dirty:!!m.dirty,last:Number(m.last)||0}}catch(e){}}
+function ocSaveMeta(){try{localStorage.setItem(OCM,JSON.stringify(SY))}catch(e){}}
+function ocBase(){return OC.url.replace(/\/+$/,"")+"/"+OC.dir.split("/").filter(Boolean).map(encodeURIComponent).join("/")}
+function ocFile(){return ocBase()+"/"+encodeURIComponent(OC.file)}
+function b64u(t){return btoa(unescape(encodeURIComponent(t)))}
+function ocFetch(method,url,headers,body){var h={Authorization:"Basic "+b64u(OC.user+":"+OC.pass)};Object.keys(headers||{}).forEach(function(k){h[k]=headers[k]});
+  return tmo(fetch(url,{method:method,headers:h,body:body,cache:"no-store",credentials:"omit",mode:"cors"}),30000)}
+function NetErr(m){this.message=m;this.net=true}
+async function ocCall(method,url,headers,body){try{return await ocFetch(method,url,headers,body)}catch(e){throw new NetErr(e&&e.message)}}
+function authErr(r){return r.status===401||r.status===403}
+async function ocEtag(){var r=await ocCall("PROPFIND",ocFile(),{Depth:"0","Content-Type":"application/xml"},'<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:getetag/></d:prop></d:propfind>');
+  if(r.status===404)return null;if(authErr(r))throw {auth:true};if(r.status!==207&&!r.ok)throw {code:r.status};
+  var x=new DOMParser().parseFromString(await r.text(),"application/xml"),e=x.getElementsByTagNameNS("DAV:","getetag")[0];return e?str(e.textContent):""}
+async function ocMkdirs(){var parts=OC.dir.split("/").filter(Boolean),u=OC.url.replace(/\/+$/,"");
+  for(var i=0;i<parts.length;i++){u+="/"+encodeURIComponent(parts[i]);var r=await ocCall("MKCOL",u);if(authErr(r))throw {auth:true};if(!(r.ok||r.status===405))throw {code:r.status}}}
+function payload(){return JSON.stringify(S,function(k,v){return (k==="bl"||k==="bitl")?undefined:v})}
+function hasData(){return S.devices.length||Object.keys(S.mats).length}
+function setSync(st,msg){syncState=st;syncMsg=msg||"";drawSync();checkRem()}
+function drawSync(){var c=$("syncChip");if(!c)return;c.dataset.s=OC?syncState:"off";
+  c.textContent=!OC?"ownCloud: nicht verbunden":syncState==="ok"?(SY.last?"ownCloud: gespeichert "+stamp(SY.last).split(", ")[1]:"ownCloud: verbunden"):syncState==="busy"?"ownCloud: wird synchronisiert …":syncState==="offline"?"Offline: wird später gespeichert":syncState==="conflict"?"Konflikt: bitte tippen":"ownCloud-Fehler: bitte tippen";
+  var st=$("ocState");if(st){st.textContent=OC?(syncMsg||c.textContent):"Nicht verbunden.";st.style.color=OC&&syncState==="ok"?"var(--ok)":""}}
+function ocErr(e){if(e&&e.net){setSync("offline","Keine Verbindung zu ownCloud. Internet prüfen. Beim ersten Mal: CORS-Domain "+location.origin+" in ownCloud eintragen.");retrySoon();return}
+  if(e&&e.auth){setSync("error","Anmeldung abgelehnt. Benutzername und App-Passwort prüfen.");return}
+  setSync("error","ownCloud-Fehler"+(e&&e.code?" ("+e.code+")":"")+". Später erneut versuchen.");retrySoon()}
+function retrySoon(){clearTimeout(syncT);syncT=setTimeout(function(){if(SY.dirty)ocPush();else ocPull()},30000)}
+function ocChanged(){if(!OC)return;seq++;SY.dirty=true;ocSaveMeta();clearTimeout(syncT);syncT=setTimeout(ocPush,1500)}
+async function adopt(text,etag){restoreJson(text,true,"oc");SY.etag=etag||"";SY.dirty=false;SY.last=Date.now();ocSaveMeta();setSync("ok")}
+async function ocPull(){if(!OC||syncBusy||conflictText)return;syncBusy=true;setSync("busy");
+  try{var et=await ocEtag();
+    if(et===null){syncBusy=false;if(hasData()){SY.dirty=true;ocSaveMeta();return ocPush()}SY.etag="";ocSaveMeta();setSync("ok","Verbunden. In ownCloud gibt es noch keine Datei; sie wird bei der ersten Änderung angelegt.");return}
+    if(et&&et===SY.etag){syncBusy=false;if(SY.dirty)return ocPush();SY.last=Date.now();ocSaveMeta();setSync("ok");return}
+    var r=await ocCall("GET",ocFile());if(authErr(r))throw {auth:true};if(!r.ok)throw {code:r.status};var txt=await r.text();
+    if(SY.dirty&&hasData()){syncBusy=false;return showConflict(txt,et)}
+    syncBusy=false;await adopt(txt,et)}
+  catch(e){syncBusy=false;ocErr(e)}}
+async function ocPush(){if(!OC||conflictText)return;if(syncBusy){syncAgain=true;return}syncBusy=true;setSync("busy");var my=seq;
+  try{var et=await ocEtag();
+    if(et!==null&&SY.etag&&et!==SY.etag){var r=await ocCall("GET",ocFile());if(!r.ok)throw {code:r.status};syncBusy=false;return showConflict(await r.text(),et)}
+    if(et!==null&&!SY.etag&&hasData()&&!conflictText){var r0=await ocCall("GET",ocFile());if(r0.ok){var t0=await r0.text();if(t0!==payload()){syncBusy=false;return showConflict(t0,et)}}}
+    var body=payload(),p=await ocCall("PUT",ocFile(),{"Content-Type":"application/json"},body);
+    if(p.status===404||p.status===409){await ocMkdirs();p=await ocCall("PUT",ocFile(),{"Content-Type":"application/json"},body)}
+    if(authErr(p))throw {auth:true};if(!p.ok)throw {code:p.status};
+    SY.etag=(await ocEtag())||"";if(seq===my)SY.dirty=false;SY.last=Date.now();ocSaveMeta();syncBusy=false;setSync("ok");
+    if(syncAgain||SY.dirty){syncAgain=false;ocPush()}}
+  catch(e){syncBusy=false;ocErr(e)}}
+function showConflict(text,etag){var o=null;try{o=JSON.parse(text)}catch(e){}conflictText=text;setSync("conflict","Auf zwei Geräten wurde gleichzeitig geändert. Bitte entscheiden.");
+  var b=$("syncBox");b.textContent="";b.hidden=false;
+  b.appendChild(el("p",{cls:"warnp",text:"Konflikt: In ownCloud gibt es einen anderen Stand als auf diesem Gerät."}));
+  b.appendChild(kv([["Stand in ownCloud",o&&o.chg?stamp(o.chg):"unbekannt"],["Stand auf diesem Gerät",stamp(S.chg)]]));
+  b.appendChild(el("p",{cls:"hint",text:"Wahrscheinlich wurde auf einem anderen Gerät gearbeitet, während dieses offline war. Zur Sicherheit vorher die Daten dieses Geräts als Datei speichern."}));
+  function done(){conflictText=null;b.hidden=true}
+  b.appendChild(el("div",{cls:"row"},[
+    el("button",{type:"button",text:"Daten dieses Geräts als Datei speichern",onclick:doBackup}),
+    el("button",{type:"button",cls:"pri",text:"Stand aus ownCloud übernehmen",onclick:function(){done();adopt(text,etag)}}),
+    el("button",{type:"button",cls:"danger",text:"Meinen Stand hochladen (ownCloud ersetzen)",onclick:function(){done();SY.etag=etag||"";SY.dirty=true;ocSaveMeta();ocPush()}})]));
+  b.scrollIntoView({behavior:"smooth",block:"start"})}
+function fillOc(){var o=OC||OC_DEF;$("oc-url").value=o.url||OC_DEF.url;$("oc-user").value=OC?OC.user:"";$("oc-pass").value=OC?OC.pass:"";$("oc-dir").value=o.dir||OC_DEF.dir;$("oc-file").value=o.file||OC_DEF.file;$("ocOrigin").textContent=location.origin}
+$("ocConnect").addEventListener("click",async function(){var o={url:val("oc-url")||OC_DEF.url,user:val("oc-user"),pass:$("oc-pass").value,dir:val("oc-dir")||OC_DEF.dir,file:val("oc-file")||OC_DEF.file};
+  if(!/^https:\/\//.test(o.url)){toast("Die Adresse muss mit https:// beginnen.");return}
+  if(!o.user||!o.pass){toast("Benutzername und App-Passwort eintragen.");return}
+  var changed=!OC||OC.url!==o.url||OC.dir!==o.dir||OC.file!==o.file||OC.user!==o.user;
+  OC=o;try{localStorage.setItem(OCK,JSON.stringify(o))}catch(e){}
+  if(changed){SY={etag:"",dirty:!!hasData(),last:0};ocSaveMeta()}
+  setSync("busy","Verbindung wird geprüft …");
+  try{await ocMkdirs()}catch(e){ocErr(e);return}
+  ocPull()});
+$("ocNow").addEventListener("click",function(){if(!OC){toast("Zuerst verbinden.");return}if(SY.dirty)ocPush();else ocPull()});
+$("ocOut").addEventListener("click",function(){OC=null;try{localStorage.removeItem(OCK)}catch(e){}SY={etag:"",dirty:false,last:0};ocSaveMeta();$("oc-pass").value="";$("oc-user").value="";setSync("off");toast("Zugangsdaten auf diesem Gerät gelöscht. Die Daten bleiben erhalten.")});
+$("syncChip").addEventListener("click",function(){if(syncState==="conflict"){$("syncBox").scrollIntoView({behavior:"smooth"});return}showTab("izvoz");$("ocCard").scrollIntoView({behavior:"smooth"})});
+window.addEventListener("online",function(){if(OC){if(SY.dirty)ocPush();else ocPull()}});
+
+window.addEventListener("error",function(e){toast("Fehler: "+(e.message||"unbekannt"),8000)});
+window.addEventListener("unhandledrejection",function(e){var r=e.reason;toast("Fehler: "+((r&&r.message)||r||"unbekannt"),8000)});
+(async function(){$("cnt").textContent="…";await load();lastSize=JSON.stringify(S).length;migrateV();refresh();showTab("trazi");
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){})}catch(e){}
+  ocLoad();fillOc();drawSync();if(OC){if(SY.dirty)ocPush();else ocPull()}
+  setInterval(function(){checkRem();if(OC&&!document.hidden&&!syncBusy&&!SY.dirty)ocPull()},90000);
+  document.addEventListener("visibilitychange",function(){if(!document.hidden){checkRem();if(OC){if(SY.dirty)ocPush();else ocPull()}}})})();
+})();
+</script>
+</body>
+</html>
